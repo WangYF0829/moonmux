@@ -14,7 +14,11 @@ WAV 层来自 [ruuda/hound](https://github.com/ruuda/hound)（Apache-2.0）；�
 > M0–M9 报告与日志。** 内部申报材料仅本地保存，不随仓库或发布包提供；本 README 是
 > 使用/构建说明，边界声明以 `verification/` 的实际验证记录为准。
 
-## 当前状态（2026-12-18，v0.10.0 发布准备）
+## 当前状态（2026-12-18，v0.10.0 已发布）
+
+已发布到 mooncakes：`WangYF0829/moonmux@0.10.0`（`moon add WangYF0829/moonmux@0.10.0`）；
+GitHub：<https://github.com/WangYF0829/moonmux>（`master`，匿名根提交）。
+旧版 tags/releases 已从 GitHub 清理；mooncakes 上 0.2.0–0.9.9 旧版本仍保留。
 
 旧项目申报的 **15 条 CLI 命令**均已实现：
 
