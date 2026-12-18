@@ -1,0 +1,9 @@
+// codec — OpusHead / Vorbis headers / comment metadata (no decoding)
+import {
+  "moonbitlang/core/encoding/utf8",
+}
+
+import {
+  "moonbitlang/x/fs",
+  "WangYF0829/moonmux/ogg",
+} for "wbtest"

@@ -1,0 +1,76 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "bad_crc.ogg",
+    "size": 39,
+    "sha256": "6912ba354290d0892b464b4d70aa92b46b725a76f3b9aee38175800337fa8337"
+  },
+  "valid": false,
+  "status": "invalid",
+  "error_count": 1,
+  "warning_count": 0,
+  "error_codes": [
+    "bad_crc"
+  ],
+  "warning_codes": [],
+  "pages_total": 1,
+  "pages_admissible": 0,
+  "streams_total": 0,
+  "streams_complete": 0,
+  "packets_total": 0,
+  "total_packet_bytes": 0,
+  "orphaned_partials_total": 0,
+  "junk_bytes_total": 0,
+  "pages": [
+    {
+      "index": 0,
+      "offset": 0,
+      "total_len": 39,
+      "header_len": 28,
+      "version": 0,
+      "flags": 6,
+      "flags_hex": "0x06",
+      "continued": false,
+      "bos": true,
+      "eos": true,
+      "reserved_bits": 0,
+      "granule": 0,
+      "serial": 47824,
+      "serial_hex": "0x0000bad0",
+      "sequence": 0,
+      "checksum": 188948543,
+      "checksum_hex": "0x0b43203f",
+      "checksum_calc": 4106018752,
+      "checksum_calc_hex": "0xf4bcdfc0",
+      "checksum_ok": false,
+      "segment_count": 1,
+      "segments": [
+        11
+      ],
+      "payload_len": 11,
+      "packet_count": 1,
+      "ends_with_continued": false,
+      "admissible": false,
+      "error_codes": [
+        "bad_crc"
+      ]
+    }
+  ],
+  "streams": [],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "bad_crc",
+      "message": "page at offset 0 CRC mismatch: stored 0x0b43203f, calculated 0xf4bcdfc0",
+      "offset": 0,
+      "page_index": 0,
+      "serial": 47824,
+      "serial_hex": "0x0000bad0",
+      "sequence": 0,
+      "checksum": 188948543,
+      "checksum_calc": 4106018752
+    }
+  ]
+}

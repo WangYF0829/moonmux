@@ -1,0 +1,176 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "truncated.ogg",
+    "size": 71,
+    "sha256": "dd6926d60b4052b4c60e0c593310e9bd329281a43e5fd515216f2823b5de2995"
+  },
+  "valid": false,
+  "status": "invalid",
+  "error_count": 2,
+  "warning_count": 0,
+  "error_codes": [
+    "truncated_payload",
+    "missing_eos"
+  ],
+  "warning_codes": [],
+  "pages_total": 1,
+  "pages_admissible": 1,
+  "streams_total": 1,
+  "streams_complete": 0,
+  "packets_total": 2,
+  "total_packet_bytes": 8,
+  "orphaned_partials_total": 0,
+  "junk_bytes_total": 0,
+  "pages": [
+    {
+      "index": 0,
+      "offset": 0,
+      "total_len": 37,
+      "header_len": 29,
+      "version": 0,
+      "flags": 2,
+      "flags_hex": "0x02",
+      "continued": false,
+      "bos": true,
+      "eos": false,
+      "reserved_bits": 0,
+      "granule": 1,
+      "serial": 49374,
+      "serial_hex": "0x0000c0de",
+      "sequence": 0,
+      "checksum": 82833432,
+      "checksum_hex": "0x04eff018",
+      "checksum_calc": 82833432,
+      "checksum_calc_hex": "0x04eff018",
+      "checksum_ok": true,
+      "segment_count": 2,
+      "segments": [
+        3,
+        5
+      ],
+      "payload_len": 8,
+      "packet_count": 2,
+      "ends_with_continued": false,
+      "admissible": true,
+      "error_codes": []
+    }
+  ],
+  "streams": [
+    {
+      "serial": 49374,
+      "serial_hex": "0x0000c0de",
+      "pages": [
+        0
+      ],
+      "page_offsets": [
+        0
+      ],
+      "page_sequences": [
+        0
+      ],
+      "page_count": 1,
+      "first_page_index": 0,
+      "last_page_index": 0,
+      "bos_page_index": 0,
+      "eos_page_index": null,
+      "has_bos": true,
+      "has_eos": false,
+      "first_sequence": 0,
+      "last_sequence": 0,
+      "sequence_contiguous": true,
+      "complete": false,
+      "packet_count": 2,
+      "bytes_total": 8,
+      "first_packet_sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "last_packet_sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "packets": [
+        {
+          "index": 0,
+          "length": 3,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "granule": 1,
+          "start_page_index": 0,
+          "start_page_offset": 0,
+          "start_sequence": 0,
+          "start_segment_index": 0,
+          "end_page_index": 0,
+          "end_page_offset": 0,
+          "end_sequence": 0,
+          "end_segment_index": 0,
+          "first_in_page": true,
+          "last_in_page": false,
+          "first_in_stream": true,
+          "last_in_stream": false,
+          "spans_pages": false,
+          "continued_from_previous_page": false,
+          "data_hex": "616263"
+        },
+        {
+          "index": 1,
+          "length": 5,
+          "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "granule": 1,
+          "start_page_index": 0,
+          "start_page_offset": 0,
+          "start_sequence": 0,
+          "start_segment_index": 1,
+          "end_page_index": 0,
+          "end_page_offset": 0,
+          "end_sequence": 0,
+          "end_segment_index": 1,
+          "first_in_page": false,
+          "last_in_page": true,
+          "first_in_stream": false,
+          "last_in_stream": false,
+          "spans_pages": false,
+          "continued_from_previous_page": false,
+          "data_hex": "68656c6c6f"
+        }
+      ],
+      "orphaned_partials": [],
+      "error_codes": [
+        "missing_eos"
+      ],
+      "warning_codes": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "truncated_payload",
+      "message": "page at offset 37 (serial 0x0000c0de, seq 1) declares 10 payload byte(s) in 2 segment(s); only 5 of 10 payload byte(s) present (34 of 39 page bytes)",
+      "offset": 37,
+      "available": 34,
+      "needed": 39,
+      "header_len": 29,
+      "payload_expected": 10,
+      "payload_available": 5,
+      "segment_count": 2,
+      "segments": [
+        6,
+        4
+      ],
+      "version": 0,
+      "flags": 4,
+      "granule": 2,
+      "serial": 49374,
+      "serial_hex": "0x0000c0de",
+      "sequence": 1,
+      "checksum": 9160934
+    },
+    {
+      "severity": "error",
+      "code": "missing_eos",
+      "message": "logical stream 0x0000c0de ends at EOF without a page carrying the EOS flag (last page index 0, seq 0)",
+      "serial": 49374,
+      "serial_hex": "0x0000c0de",
+      "offset": 71,
+      "last_page_index": 0,
+      "last_page_offset": 0,
+      "last_sequence": 0
+    }
+  ]
+}

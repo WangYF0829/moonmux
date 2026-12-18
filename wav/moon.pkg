@@ -1,0 +1,11 @@
+// wav: RIFF/WAVE reader and writer ported from ruuda/hound 3.5.1.
+//
+// Runtime code has no third-party dependencies. `Buffer` comes from the core
+// prelude. The fs import below is test-only and is used by the sample-driven
+// verification tests to read `testdata/wav/` and write `testdata/wav/roundtrip/`.
+import {
+}
+
+import {
+  "moonbitlang/x/fs",
+} for "test"

@@ -1,0 +1,19 @@
+// pipeline — Ogg (Opus / Vorbis) → WAV decoding, using the pure-MoonBit
+// ecosystem decoders LL728/moonopus 0.2.2 and LL728/moonvorbis 0.1.4.
+//
+// This is the ONLY package with third-party dependencies. Container code
+// (ogg/, wav/, codec/, mp4/) stays dependency-free. Decoding is intentionally
+// not re-implemented here: the decoders live on mooncakes, and their current
+// coverage limits are surfaced honestly (moonopus 0.2.2: CELT-only, mono,
+// fullband configs 28-31; moonvorbis 0.1.4: Vorbis I).
+import {
+  "WangYF0829/moonmux/ogg",
+  "WangYF0829/moonmux/codec",
+  "WangYF0829/moonmux/wav",
+  "LL728/moonopus",
+  "LL728/moonvorbis",
+}
+
+import {
+  "moonbitlang/x/fs",
+} for "wbtest"

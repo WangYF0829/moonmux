@@ -1,0 +1,204 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "continuation_missing.ogg",
+    "size": 319,
+    "sha256": "a021736adfd729392ca24343b18e015a4a41673dfd2a3f4436f9b385ffeec8c2"
+  },
+  "valid": false,
+  "status": "invalid",
+  "error_count": 1,
+  "warning_count": 0,
+  "error_codes": [
+    "continuation_flag_missing"
+  ],
+  "warning_codes": [],
+  "pages_total": 2,
+  "pages_admissible": 2,
+  "streams_total": 1,
+  "streams_complete": 0,
+  "packets_total": 2,
+  "total_packet_bytes": 7,
+  "orphaned_partials_total": 1,
+  "junk_bytes_total": 0,
+  "pages": [
+    {
+      "index": 0,
+      "offset": 0,
+      "total_len": 288,
+      "header_len": 29,
+      "version": 0,
+      "flags": 2,
+      "flags_hex": "0x02",
+      "continued": false,
+      "bos": true,
+      "eos": false,
+      "reserved_bits": 0,
+      "granule": 1,
+      "serial": 49344,
+      "serial_hex": "0x0000c0c0",
+      "sequence": 0,
+      "checksum": 896040537,
+      "checksum_hex": "0x35687e59",
+      "checksum_calc": 896040537,
+      "checksum_calc_hex": "0x35687e59",
+      "checksum_ok": true,
+      "segment_count": 2,
+      "segments": [
+        4,
+        255
+      ],
+      "payload_len": 259,
+      "packet_count": 1,
+      "ends_with_continued": true,
+      "admissible": true,
+      "error_codes": []
+    },
+    {
+      "index": 1,
+      "offset": 288,
+      "total_len": 31,
+      "header_len": 28,
+      "version": 0,
+      "flags": 4,
+      "flags_hex": "0x04",
+      "continued": false,
+      "bos": false,
+      "eos": true,
+      "reserved_bits": 0,
+      "granule": 2,
+      "serial": 49344,
+      "serial_hex": "0x0000c0c0",
+      "sequence": 1,
+      "checksum": 2215457913,
+      "checksum_hex": "0x840d3479",
+      "checksum_calc": 2215457913,
+      "checksum_calc_hex": "0x840d3479",
+      "checksum_ok": true,
+      "segment_count": 1,
+      "segments": [
+        3
+      ],
+      "payload_len": 3,
+      "packet_count": 1,
+      "ends_with_continued": false,
+      "admissible": true,
+      "error_codes": []
+    }
+  ],
+  "streams": [
+    {
+      "serial": 49344,
+      "serial_hex": "0x0000c0c0",
+      "pages": [
+        0,
+        1
+      ],
+      "page_offsets": [
+        0,
+        288
+      ],
+      "page_sequences": [
+        0,
+        1
+      ],
+      "page_count": 2,
+      "first_page_index": 0,
+      "last_page_index": 1,
+      "bos_page_index": 0,
+      "eos_page_index": 1,
+      "has_bos": true,
+      "has_eos": true,
+      "first_sequence": 0,
+      "last_sequence": 1,
+      "sequence_contiguous": true,
+      "complete": false,
+      "packet_count": 2,
+      "bytes_total": 7,
+      "first_packet_sha256": "a4c3ed04a95a3da14a9d235c83d868bed7c0f45cf7f3faa751ee8f50598d2211",
+      "last_packet_sha256": "361e48d0308f20e32dba5fb56328baf18d72ef0ccb43b84f5c262d2a6a1fc6c8",
+      "packets": [
+        {
+          "index": 0,
+          "length": 4,
+          "sha256": "a4c3ed04a95a3da14a9d235c83d868bed7c0f45cf7f3faa751ee8f50598d2211",
+          "granule": 1,
+          "start_page_index": 0,
+          "start_page_offset": 0,
+          "start_sequence": 0,
+          "start_segment_index": 0,
+          "end_page_index": 0,
+          "end_page_offset": 0,
+          "end_sequence": 0,
+          "end_segment_index": 0,
+          "first_in_page": true,
+          "last_in_page": false,
+          "first_in_stream": true,
+          "last_in_stream": false,
+          "spans_pages": false,
+          "continued_from_previous_page": false,
+          "data_hex": "646f6e65"
+        },
+        {
+          "index": 1,
+          "length": 3,
+          "sha256": "361e48d0308f20e32dba5fb56328baf18d72ef0ccb43b84f5c262d2a6a1fc6c8",
+          "granule": 2,
+          "start_page_index": 1,
+          "start_page_offset": 288,
+          "start_sequence": 1,
+          "start_segment_index": 0,
+          "end_page_index": 1,
+          "end_page_offset": 288,
+          "end_sequence": 1,
+          "end_segment_index": 0,
+          "first_in_page": true,
+          "last_in_page": true,
+          "first_in_stream": false,
+          "last_in_stream": true,
+          "spans_pages": false,
+          "continued_from_previous_page": false,
+          "data_hex": "656e64"
+        }
+      ],
+      "orphaned_partials": [
+        {
+          "reason": "continuation_flag_missing",
+          "has_start": true,
+          "length": 255,
+          "sha256": "439d26737c1313821f1b5e953a866e680a3712086f7b27ffc2e3e3f224e04f3f",
+          "start_page_index": 0,
+          "start_page_offset": 0,
+          "start_sequence": 0,
+          "start_segment_index": 1,
+          "end_page_index": 0,
+          "end_sequence": 0,
+          "end_segment_index": 1
+        }
+      ],
+      "error_codes": [
+        "continuation_flag_missing"
+      ],
+      "warning_codes": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "continuation_flag_missing",
+      "message": "previous page ended with an unfinished packet but page 1 (seq 1) does not set the continued flag; 255-byte partial packet was dropped",
+      "serial": 49344,
+      "serial_hex": "0x0000c0c0",
+      "offset": 288,
+      "page_index": 1,
+      "sequence": 1,
+      "previous_sequence": 0,
+      "orphaned_length": 255,
+      "orphaned_sha256": "439d26737c1313821f1b5e953a866e680a3712086f7b27ffc2e3e3f224e04f3f",
+      "orphaned_start_page_index": 0,
+      "orphaned_start_sequence": 0
+    }
+  ]
+}

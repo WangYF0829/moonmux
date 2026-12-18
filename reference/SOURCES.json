@@ -1,0 +1,30 @@
+[
+  {
+    "name": "ogg",
+    "repo": "RustAudio/ogg",
+    "branch": "master",
+    "url": "https://github.com/RustAudio/ogg",
+    "commit": "2a34e08e36cf3ed438005ccb113d8c596032cdaf",
+    "commit_date": "2025-01-12T19:59:17Z",
+    "commit_subject": "Make clippy happy",
+    "tarball_url": "https://codeload.github.com/RustAudio/ogg/tar.gz/2a34e08e36cf3ed438005ccb113d8c596032cdaf",
+    "tarball": "reference/ogg-2a34e08e36cf.tar.gz",
+    "tarball_bytes": 25387,
+    "tarball_sha256": "2e79f8a932fde00a22cfea7f41c8d5b6d593d09e9de8076d48010015fbf316da",
+    "fetched_at": "2026-12-17T13:24:42.508Z"
+  },
+  {
+    "name": "hound",
+    "repo": "ruuda/hound",
+    "branch": "release",
+    "url": "https://github.com/ruuda/hound",
+    "commit": "9a11bf0f8229e6f990b4365b1332c9aec5317d9d",
+    "commit_date": "2026-08-09T19:33:37Z",
+    "commit_subject": "Saturate on overflow in write_sample",
+    "tarball_url": "https://codeload.github.com/ruuda/hound/tar.gz/9a11bf0f8229e6f990b4365b1332c9aec5317d9d",
+    "tarball": "reference/hound-9a11bf0f8229.tar.gz",
+    "tarball_bytes": 45966,
+    "tarball_sha256": "5f0c78206cd4cd6f130c2bf5e70bb9a8aef2a76674170cc004fd50e719117d92",
+    "fetched_at": "2026-12-17T13:24:44.192Z"
+  }
+]

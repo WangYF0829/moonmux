@@ -1,0 +1,39 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "truncated_header.ogg",
+    "size": 7,
+    "sha256": "3997804a6c589948eb4dfea6e5beb58fba83ca48b723c9157e98971070bea91e"
+  },
+  "valid": false,
+  "status": "invalid",
+  "error_count": 1,
+  "warning_count": 0,
+  "error_codes": [
+    "truncated_header"
+  ],
+  "warning_codes": [],
+  "pages_total": 0,
+  "pages_admissible": 0,
+  "streams_total": 0,
+  "streams_complete": 0,
+  "packets_total": 0,
+  "total_packet_bytes": 0,
+  "orphaned_partials_total": 0,
+  "junk_bytes_total": 0,
+  "pages": [],
+  "streams": [],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "truncated_header",
+      "message": "page header at offset 0 is truncated: 7 of 27 header bytes present",
+      "offset": 0,
+      "available": 7,
+      "needed": 27,
+      "sha256": "3997804a6c589948eb4dfea6e5beb58fba83ca48b723c9157e98971070bea91e"
+    }
+  ]
+}

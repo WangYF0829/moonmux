@@ -1,0 +1,37 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "empty.ogg",
+    "size": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "valid": false,
+  "status": "invalid",
+  "error_count": 1,
+  "warning_count": 0,
+  "error_codes": [
+    "empty_input"
+  ],
+  "warning_codes": [],
+  "pages_total": 0,
+  "pages_admissible": 0,
+  "streams_total": 0,
+  "streams_complete": 0,
+  "packets_total": 0,
+  "total_packet_bytes": 0,
+  "orphaned_partials_total": 0,
+  "junk_bytes_total": 0,
+  "pages": [],
+  "streams": [],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "empty_input",
+      "message": "file is empty (0 bytes); no Ogg page can be decoded",
+      "offset": 0,
+      "size": 0
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+// cli — pure argument parsing (no I/O, no stdout)
+import {
+}

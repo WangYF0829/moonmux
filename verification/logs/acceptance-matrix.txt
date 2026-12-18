@@ -1,0 +1,46 @@
+exe: _build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exe
+ffmpeg: ..\ffmpeg\bin\ffmpeg.exe
+ffprobe: ..\ffmpeg\bin\ffprobe.exe
+
+== A. Ogg Opus (60 ms, 500 ms, 1 s, 3 s, 6 s): all read/remux/decode commands ==
+  - opus_60ms_celt_mono.ogg: expected 60 ms / 2880 frames / 2 audio packets; oracle pages=3 packets=4
+      PCM vs ffmpeg: frames=2880 ch=1 max_diff=2 mean_diff=0.596
+    PASS
+  - opus_500ms_celt_mono.ogg: expected 500 ms / 24000 frames / 9 audio packets; oracle pages=3 packets=11
+      PCM vs ffmpeg: frames=24000 ch=1 max_diff=2 mean_diff=0.583
+    PASS
+  - opus_1s_20ms_mono.ogg: expected 1000 ms / 48000 frames / 51 audio packets; oracle pages=4 packets=53
+      PCM vs ffmpeg: frames=48000 ch=1 max_diff=3 mean_diff=0.582
+    PASS
+  - opus_3s_celt_mono.ogg: expected 3000 ms / 144000 frames / 51 audio packets; oracle pages=5 packets=53
+      PCM vs ffmpeg: frames=144000 ch=1 max_diff=2 mean_diff=0.580
+    PASS
+  - opus_sample.opus: expected 6000 ms / 288000 frames / 301 audio packets; oracle pages=9 packets=303
+      PCM vs ffmpeg: frames=288000 ch=1 max_diff=2 mean_diff=0.608
+    PASS
+
+== B. Ogg Vorbis (1 s real, 2.5 s stereo): info/verify/dump/tags/demux/mux/to-wav ==
+  - vorbis_sample.ogg: 1000 ms / 44100 frames / 2ch/44100
+      PCM vs ffmpeg: frames=44100 ch=2 max_diff=1006 mean_diff=51.199 (ffmpeg emits 43972 frames)
+    PASS
+  - vorbis_2500ms_stereo.ogg: 2500 ms / 110250 frames / 2ch/44100
+      PCM vs ffmpeg: frames=110250 ch=2 max_diff=218 mean_diff=2.235
+    PASS
+
+== C. WAV and MP4 info ==
+  - sine_500ms_stereo.wav: wav frames=22050
+  - pop.wav: wav frames=100
+  - ffmpeg-produced Opus MP4: info + to-ogg OK
+
+== D. cat / split / extract / tag / seek / chop ==
+  - chop60: output 1608 B, ffprobe duration 0.060 s (requested 0..60 ms, page precision)
+  - chop3s: output 24739 B, ffprobe duration 2.034 s (requested 1000..2000 ms, page precision)
+  - chop3s_late: output 24739 B, ffprobe duration 1.986 s (requested 2000..4000 ms, page precision)
+  - chopvorbis: output 9539 B, ffprobe duration 2.033 s (requested 500..1500 ms, page precision)
+
+== E. negative cases and honest decoder limits ==
+  - unsupported Opus modes/stereo rejected with explicit messages; invalid edits rejected
+
+Commands executed: 195; assertions: 444
+
+RESULT: PASS (acceptance scenario + all implemented CLI commands, real multi-length media)

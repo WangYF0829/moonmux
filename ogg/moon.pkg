@@ -1,0 +1,5 @@
+// ogg — Ogg container layer (zero third-party dependencies in production;
+// moonbitlang/x is only used by fixture tests to read files).
+import {
+  "moonbitlang/x/fs",
+} for "wbtest"

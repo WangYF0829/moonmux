@@ -1,0 +1,19 @@
+.DS_Store
+_build/
+target/
+target
+.mooncakes/
+.moonagent/
+pkg.generated.mbti
+*.mbti
+reference/*.tar.gz
+tools/cache/
+
+# generated / caches
+__pycache__/
+*.pyc
+testdata/wav/roundtrip/
+
+# 项目申报书含作者信息，仅本地保留，不随仓库提交
+项目申报书.md
+

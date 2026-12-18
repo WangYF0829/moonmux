@@ -1,0 +1,16 @@
+import {
+  "WangYF0829/moonmux",
+  "WangYF0829/moonmux/cli",
+  "WangYF0829/moonmux/ogg",
+  "WangYF0829/moonmux/codec",
+  "WangYF0829/moonmux/wav",
+  "WangYF0829/moonmux/mp4",
+  "WangYF0829/moonmux/pipeline",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/fs",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"

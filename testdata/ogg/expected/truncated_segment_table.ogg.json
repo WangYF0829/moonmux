@@ -1,0 +1,45 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "truncated_segment_table.ogg",
+    "size": 29,
+    "sha256": "38418f1f53f2a7a67a9646a76f03ebbeddac6ea365652587ec424d8aaad86381"
+  },
+  "valid": false,
+  "status": "invalid",
+  "error_count": 1,
+  "warning_count": 0,
+  "error_codes": [
+    "truncated_segment_table"
+  ],
+  "warning_codes": [],
+  "pages_total": 0,
+  "pages_admissible": 0,
+  "streams_total": 0,
+  "streams_complete": 0,
+  "packets_total": 0,
+  "total_packet_bytes": 0,
+  "orphaned_partials_total": 0,
+  "junk_bytes_total": 0,
+  "pages": [],
+  "streams": [],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "truncated_segment_table",
+      "message": "page at offset 0 declares 5 segment(s) but the segment table is truncated: need 32 header bytes, 29 available",
+      "offset": 0,
+      "available": 29,
+      "needed": 32,
+      "version": 0,
+      "flags": 6,
+      "granule": 11,
+      "serial": 305419896,
+      "serial_hex": "0x12345678",
+      "sequence": 3,
+      "segment_count": 5
+    }
+  ]
+}

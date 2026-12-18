@@ -1,0 +1,186 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "page_after_eos.ogg",
+    "size": 58,
+    "sha256": "04b07c1843f889d2d61c8b935dc17e2a03db5ae9c9e4919c3d34ac0146f50d54"
+  },
+  "valid": false,
+  "status": "invalid",
+  "error_count": 1,
+  "warning_count": 0,
+  "error_codes": [
+    "page_after_eos"
+  ],
+  "warning_codes": [],
+  "pages_total": 2,
+  "pages_admissible": 2,
+  "streams_total": 1,
+  "streams_complete": 0,
+  "packets_total": 2,
+  "total_packet_bytes": 2,
+  "orphaned_partials_total": 0,
+  "junk_bytes_total": 0,
+  "pages": [
+    {
+      "index": 0,
+      "offset": 0,
+      "total_len": 29,
+      "header_len": 28,
+      "version": 0,
+      "flags": 6,
+      "flags_hex": "0x06",
+      "continued": false,
+      "bos": true,
+      "eos": true,
+      "reserved_bits": 0,
+      "granule": 1,
+      "serial": 60138,
+      "serial_hex": "0x0000eaea",
+      "sequence": 0,
+      "checksum": 2367963548,
+      "checksum_hex": "0x8d24419c",
+      "checksum_calc": 2367963548,
+      "checksum_calc_hex": "0x8d24419c",
+      "checksum_ok": true,
+      "segment_count": 1,
+      "segments": [
+        1
+      ],
+      "payload_len": 1,
+      "packet_count": 1,
+      "ends_with_continued": false,
+      "admissible": true,
+      "error_codes": []
+    },
+    {
+      "index": 1,
+      "offset": 29,
+      "total_len": 29,
+      "header_len": 28,
+      "version": 0,
+      "flags": 0,
+      "flags_hex": "0x00",
+      "continued": false,
+      "bos": false,
+      "eos": false,
+      "reserved_bits": 0,
+      "granule": 2,
+      "serial": 60138,
+      "serial_hex": "0x0000eaea",
+      "sequence": 1,
+      "checksum": 2151664320,
+      "checksum_hex": "0x803fcac0",
+      "checksum_calc": 2151664320,
+      "checksum_calc_hex": "0x803fcac0",
+      "checksum_ok": true,
+      "segment_count": 1,
+      "segments": [
+        1
+      ],
+      "payload_len": 1,
+      "packet_count": 1,
+      "ends_with_continued": false,
+      "admissible": true,
+      "error_codes": []
+    }
+  ],
+  "streams": [
+    {
+      "serial": 60138,
+      "serial_hex": "0x0000eaea",
+      "pages": [
+        0,
+        1
+      ],
+      "page_offsets": [
+        0,
+        29
+      ],
+      "page_sequences": [
+        0,
+        1
+      ],
+      "page_count": 2,
+      "first_page_index": 0,
+      "last_page_index": 1,
+      "bos_page_index": 0,
+      "eos_page_index": 0,
+      "has_bos": true,
+      "has_eos": true,
+      "first_sequence": 0,
+      "last_sequence": 1,
+      "sequence_contiguous": true,
+      "complete": false,
+      "packet_count": 2,
+      "bytes_total": 2,
+      "first_packet_sha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+      "last_packet_sha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+      "packets": [
+        {
+          "index": 0,
+          "length": 1,
+          "sha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+          "granule": 1,
+          "start_page_index": 0,
+          "start_page_offset": 0,
+          "start_sequence": 0,
+          "start_segment_index": 0,
+          "end_page_index": 0,
+          "end_page_offset": 0,
+          "end_sequence": 0,
+          "end_segment_index": 0,
+          "first_in_page": true,
+          "last_in_page": true,
+          "first_in_stream": true,
+          "last_in_stream": true,
+          "spans_pages": false,
+          "continued_from_previous_page": false,
+          "data_hex": "61"
+        },
+        {
+          "index": 1,
+          "length": 1,
+          "sha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+          "granule": 2,
+          "start_page_index": 1,
+          "start_page_offset": 29,
+          "start_sequence": 1,
+          "start_segment_index": 0,
+          "end_page_index": 1,
+          "end_page_offset": 29,
+          "end_sequence": 1,
+          "end_segment_index": 0,
+          "first_in_page": true,
+          "last_in_page": true,
+          "first_in_stream": false,
+          "last_in_stream": false,
+          "spans_pages": false,
+          "continued_from_previous_page": false,
+          "data_hex": "62"
+        }
+      ],
+      "orphaned_partials": [],
+      "error_codes": [
+        "page_after_eos"
+      ],
+      "warning_codes": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "page_after_eos",
+      "message": "page 1 (seq 1) for logical stream 0x0000eaea appears after a page carrying the EOS flag",
+      "serial": 60138,
+      "serial_hex": "0x0000eaea",
+      "offset": 29,
+      "page_index": 1,
+      "sequence": 1,
+      "eos_page_index": 0,
+      "eos_sequence": 0
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "junk_only.ogg",
+    "size": 80,
+    "sha256": "f10bd1bfc3d97a25dd0ee89b8eb2cad5f5daf982c324a6d902ce05bdb2cbdcd6"
+  },
+  "valid": false,
+  "status": "invalid",
+  "error_count": 1,
+  "warning_count": 0,
+  "error_codes": [
+    "no_ogg_pages"
+  ],
+  "warning_codes": [],
+  "pages_total": 0,
+  "pages_admissible": 0,
+  "streams_total": 0,
+  "streams_complete": 0,
+  "packets_total": 0,
+  "total_packet_bytes": 0,
+  "orphaned_partials_total": 0,
+  "junk_bytes_total": 0,
+  "pages": [],
+  "streams": [],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "no_ogg_pages",
+      "message": "no 'OggS' capture pattern found in 80 byte(s); not an Ogg physical bitstream",
+      "offset": 0,
+      "length": 80,
+      "sha256": "f10bd1bfc3d97a25dd0ee89b8eb2cad5f5daf982c324a6d902ce05bdb2cbdcd6"
+    }
+  ]
+}

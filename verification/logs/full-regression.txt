@@ -1,0 +1,34 @@
+moonmux 全量回归（verify_all.py）
+根目录: <repo>
+moon: moon（版本见 verification/logs/toolchain.txt）
+时间: 2026-12-18 15:59:52
+
+[PASS] moon fmt --check  (0.5s)  log: verification/logs/verify-all-moon-fmt.txt
+[PASS] moon check --deny-warn --target native  (0.3s)  log: verification/logs/verify-all-moon-check.txt
+[PASS] moon test --deny-warn --target native  (117.3s)  log: verification/logs/verify-all-moon-test.txt
+[PASS] moon build --deny-warn --target native cmd/main  (1.3s)  log: verification/logs/verify-all-moon-build.txt
+[PASS] wav_oracle --check  (0.1s)  log: verification/logs/verify-all-wav-oracle.txt
+[PASS] verify_ogg_cli (29 fixtures)  (1.6s)  log: verification/logs/verify-all-ogg-cli.txt
+  PASS opus_sample.opus             verify=ok pages=9 streams=1 packets=303
+  PASS vorbis_sample.ogg            verify=ok pages=3 streams=1 packets=48
+  RESULT: PASS (29 fixtures: verify classification + page/packet differential)
+[PASS] verify_demux_mux (13+9)  (4.3s)  log: verification/logs/verify-all-demux-mux.txt
+  PASS neg demux one arg                      exit=2
+  PASS neg mux three args                     exit=2
+  RESULT: PASS (13 round-trips + 9 negative cases)
+[PASS] verify_acceptance (195 cmds / 444 asserts)  (171.6s)  log: verification/logs/acceptance-matrix.txt
+    - unsupported Opus modes/stereo rejected with explicit messages; invalid edits rejected
+  Commands executed: 195; assertions: 444
+  RESULT: PASS (acceptance scenario + all implemented CLI commands, real multi-length media)
+[PASS] verify_edgecases (304 cmds / 444 asserts)  (7.7s)  log: (脚本自身日志见 verification/logs/)
+  边界/负例验证结束：断言 444 条，命令调用 304 次，耗时 7.6s
+  RESULT: PASS（边界/负例/回归补充测试）
+  log: verification\logs\edgecases.txt
+[PASS] verify_realworld (73 asserts / 60 cmds)  (92.7s)  log: (脚本自身日志见 verification/logs/)
+  真实素材验证结束：退出码检查/断言 73 条，命令调用 60 次，耗时 92.3s
+  RESULT: PASS（真实录像音轨 + 系统声音；视频轨不支持已明确记录）
+  log: verification\logs\realworld-audit.txt
+
+合计阶段: 10（另真实素材跳过: False）；失败: 0；总耗时: 397.4s
+汇总日志: verification/logs/full-regression.txt
+RESULT: PASS — 每个阶段均通过（改动后必须重跑本脚本）

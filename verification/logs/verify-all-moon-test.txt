@@ -1,0 +1,8 @@
+Total tests: 143, passed: 143, failed: 0.
+  正在创建库 <repo>\_build\native\debug\test\WangYF0829\moonmux\moonmux.internal_test.lib 和对象 <repo>\_build\native\debug\test\WangYF0829\moonmux\moonmux.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\WangYF0829\moonmux\cli\cli.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\WangYF0829\moonmux\cli\cli.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\WangYF0829\moonmux\moonmux.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\WangYF0829\moonmux\moonmux.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\WangYF0829\moonmux\cli\cli.internal_test.lib 和对象 <repo>\_build\native\debug\test\WangYF0829\moonmux\cli\cli.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\WangYF0829\moonmux\cmd\main\main.internal_test.lib 和对象 <repo>\_build\native\debug\test\WangYF0829\moonmux\cmd\main\main.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\WangYF0829\moonmux\cli\cli.whitebox_test.lib 和对象 <repo>\_build\native\debug\test\WangYF0829\moonmux\cli\cli.whitebox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\WangYF0829\moonmux\cmd\main\main.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\WangYF0829\moonmux\cmd\main\main.blackbox_test.exp

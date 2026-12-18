@@ -1,0 +1,41 @@
+M8 真实工程素材补充验证（真实录像音轨 + Windows 系统声音）
+exe: _build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exe
+ffmpeg: ..\ffmpeg\bin\ffmpeg.exe
+videos: ['1ec81a32039e94ae929c982473c7e441.mp4', 'dd617723ecc91a3c18ee5b458885da84.mp4']
+wavs: ['chimes.wav', 'notify.wav', 'Alarm01.wav']
+
+== 0. 真实视频直接输入（H.264 + AAC）：当前范围只支持音频轨，应明确失败 ==
+  - 1ec81a32039e94ae929c982473c7e441.mp4: ffprobe streams=[('audio', 'aac'), ('video', 'h264')] duration=10.688000s
+    我们的 info / to-ogg：exit 1，未支持视频轨（明确报错；不会输出假文件）
+  - dd617723ecc91a3c18ee5b458885da84.mp4: ffprobe streams=[('audio', 'aac'), ('video', 'h264')] duration=3.794000s
+    我们的 info / to-ogg：exit 1，未支持视频轨（明确报错；不会输出假文件）
+
+== 1. 从真实视频音轨编码出真实内容素材（libopus / libvorbis / AAC） ==
+  - Opus CELT mono 60 ms ← 1ec81a32039e94ae929c982473c7e441.mp4: 126270 B
+  - Vorbis stereo 44.1 kHz ← dd617723ecc91a3c18ee5b458885da84.mp4: 47864 B
+  - AAC audio-only MP4 ← dd617723ecc91a3c18ee5b458885da84.mp4: 60895 B
+
+== 2. 真实系统声音 WAV（Windows Media）info 对账 ==
+  - chimes.wav: 54080 frames / 2ch / 44100 Hz / 16-bit，peak=2005（非静音）；info 与 Python wave 一致
+  - notify.wav: 57088 frames / 2ch / 44100 Hz / 16-bit，peak=2351（非静音）；info 与 Python wave 一致
+  - Alarm01.wav: 122868 frames / 2ch / 22050 Hz / 16-bit，peak=11405（非静音）；info 与 Python wave 一致
+
+== 3. 真实语音/音乐音轨 → Opus CELT mono 60 ms：全链路 ==
+  - 源：126270 B, pages=13, packets=180（音频 178）
+  - info：10666 ms；ffmpeg 解码 512000 帧（10.667 s）
+  - remux：126489 B；ffprobe duration=10.667000s, nb_frames=178；ffmpeg 可解码
+  - to-wav 16-bit：512000 帧；对 ffmpeg：max_diff=1.0 LSB，mean_diff=0.515 LSB；峰值=11693（非静音）；耗时 2.42s
+  - seek 5000 ms：seek: segment=1 page=6 offset=48020 time_ms=4073 granule=195840 (target_ms=5000)
+  - chop 2000..4000 ms：36752 B，verify OK，ffmpeg 可解码，ffprobe duration≈3.060000s（页精度）
+  - tag 增/删、seek、chop、extract/split（单流逐字节）、cat：全部通过 oracle/ffmpeg/verify
+
+== 4. 真实音轨 → Vorbis stereo 44.1 kHz：to-wav（独立解码器差异如实记录） ==
+  - to-wav 16-bit：166400 帧（ffmpeg 166400）；2ch/44100 Hz；耗时 84.6s（≈22× 实时，慢是已知限制）
+  - 对 ffmpeg 解码：max_diff=1273.0 LSB，mean_diff=51.67 LSB，峰值=15980（独立 Vorbis 解码器，不保证逐样本一致）
+
+== 5. 真实音轨的 audio-only AAC MP4：info 可读；to-ogg 明确拒绝非 Opus ==
+  - info：container=mp4, codec=mp4a, 2ch/48000 Hz, samples=178, duration≈3819 ms（generic sample entry）
+  - to-ogg：exit 1，'the track is not Opus (codec=mp4a)'，无输出
+
+真实素材验证结束：退出码检查/断言 73 条，命令调用 60 次，耗时 92.3s
+RESULT: PASS（真实录像音轨 + 系统声音；视频轨不支持已明确记录）

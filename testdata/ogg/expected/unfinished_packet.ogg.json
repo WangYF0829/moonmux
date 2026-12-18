@@ -1,0 +1,185 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "unfinished_packet.ogg",
+    "size": 570,
+    "sha256": "391d0d35b7a40db54b398d3c0770e707702c67eb9ed40a3be5abbf9a81863795"
+  },
+  "valid": false,
+  "status": "invalid",
+  "error_count": 1,
+  "warning_count": 0,
+  "error_codes": [
+    "incomplete_packet"
+  ],
+  "warning_codes": [],
+  "pages_total": 2,
+  "pages_admissible": 2,
+  "streams_total": 1,
+  "streams_complete": 0,
+  "packets_total": 1,
+  "total_packet_bytes": 3,
+  "orphaned_partials_total": 1,
+  "junk_bytes_total": 0,
+  "pages": [
+    {
+      "index": 0,
+      "offset": 0,
+      "total_len": 287,
+      "header_len": 29,
+      "version": 0,
+      "flags": 2,
+      "flags_hex": "0x02",
+      "continued": false,
+      "bos": true,
+      "eos": false,
+      "reserved_bits": 0,
+      "granule": 3,
+      "serial": 50115,
+      "serial_hex": "0x0000c3c3",
+      "sequence": 0,
+      "checksum": 2685000867,
+      "checksum_hex": "0xa009dca3",
+      "checksum_calc": 2685000867,
+      "checksum_calc_hex": "0xa009dca3",
+      "checksum_ok": true,
+      "segment_count": 2,
+      "segments": [
+        3,
+        255
+      ],
+      "payload_len": 258,
+      "packet_count": 1,
+      "ends_with_continued": true,
+      "admissible": true,
+      "error_codes": []
+    },
+    {
+      "index": 1,
+      "offset": 287,
+      "total_len": 283,
+      "header_len": 28,
+      "version": 0,
+      "flags": 5,
+      "flags_hex": "0x05",
+      "continued": true,
+      "bos": false,
+      "eos": true,
+      "reserved_bits": 0,
+      "granule": -1,
+      "serial": 50115,
+      "serial_hex": "0x0000c3c3",
+      "sequence": 1,
+      "checksum": 821659351,
+      "checksum_hex": "0x30f986d7",
+      "checksum_calc": 821659351,
+      "checksum_calc_hex": "0x30f986d7",
+      "checksum_ok": true,
+      "segment_count": 1,
+      "segments": [
+        255
+      ],
+      "payload_len": 255,
+      "packet_count": 0,
+      "ends_with_continued": true,
+      "admissible": true,
+      "error_codes": []
+    }
+  ],
+  "streams": [
+    {
+      "serial": 50115,
+      "serial_hex": "0x0000c3c3",
+      "pages": [
+        0,
+        1
+      ],
+      "page_offsets": [
+        0,
+        287
+      ],
+      "page_sequences": [
+        0,
+        1
+      ],
+      "page_count": 2,
+      "first_page_index": 0,
+      "last_page_index": 1,
+      "bos_page_index": 0,
+      "eos_page_index": 1,
+      "has_bos": true,
+      "has_eos": true,
+      "first_sequence": 0,
+      "last_sequence": 1,
+      "sequence_contiguous": true,
+      "complete": false,
+      "packet_count": 1,
+      "bytes_total": 3,
+      "first_packet_sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "last_packet_sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "packets": [
+        {
+          "index": 0,
+          "length": 3,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "granule": 3,
+          "start_page_index": 0,
+          "start_page_offset": 0,
+          "start_sequence": 0,
+          "start_segment_index": 0,
+          "end_page_index": 0,
+          "end_page_offset": 0,
+          "end_sequence": 0,
+          "end_segment_index": 0,
+          "first_in_page": true,
+          "last_in_page": false,
+          "first_in_stream": true,
+          "last_in_stream": false,
+          "spans_pages": false,
+          "continued_from_previous_page": false,
+          "data_hex": "616263"
+        }
+      ],
+      "orphaned_partials": [
+        {
+          "reason": "incomplete_at_eos",
+          "has_start": true,
+          "length": 510,
+          "sha256": "c0cf105c93489235cccb9fe7932c5943a3572e7e16e6746fbaad568c8aaeb409",
+          "start_page_index": 0,
+          "start_page_offset": 0,
+          "start_sequence": 0,
+          "start_segment_index": 1,
+          "end_page_index": 1,
+          "end_sequence": 1,
+          "end_segment_index": 0
+        }
+      ],
+      "error_codes": [
+        "incomplete_packet"
+      ],
+      "warning_codes": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "incomplete_packet",
+      "message": "stream 0x0000c3c3 ends with an unfinished packet: 510 byte(s) started on page 0 never reach a lacing value < 255",
+      "serial": 50115,
+      "serial_hex": "0x0000c3c3",
+      "offset": 287,
+      "page_index": 1,
+      "sequence": 1,
+      "at_eos": true,
+      "start_page_index": 0,
+      "start_page_offset": 0,
+      "start_sequence": 0,
+      "start_segment_index": 1,
+      "length": 510,
+      "sha256": "c0cf105c93489235cccb9fe7932c5943a3572e7e16e6746fbaad568c8aaeb409"
+    }
+  ]
+}

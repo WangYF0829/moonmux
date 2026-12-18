@@ -1,0 +1,38 @@
+PASS fixture nonstandard-01.wav                                         fmt=1     ch=2 rate=48000  bits=24 container=3  frames=1   data=6   fnv=0x7f77879d
+PASS fixture nonstandard-02.wav                                         fmt=65534 ch=2 rate=48000  bits=32 container=4  frames=2   data=16  fnv=0x3c38e989
+PASS fixture pcmwaveformat-16bit-44100Hz-mono-extra.wav                 fmt=1     ch=1 rate=44100  bits=16 container=2  frames=4   data=8   fnv=0x8f37057e
+PASS fixture pcmwaveformat-16bit-44100Hz-mono.wav                       fmt=1     ch=1 rate=44100  bits=16 container=2  frames=4   data=8   fnv=0x8f37057e
+PASS fixture pcmwaveformat-24bit-4byte-48kHz-stereo.wav                 fmt=1     ch=2 rate=48000  bits=24 container=4  frames=2   data=16  fnv=0x3de182b7
+PASS fixture pcmwaveformat-8bit-44100Hz-mono.wav                        fmt=1     ch=1 rate=44100  bits=8  container=1  frames=4   data=4   fnv=0x117b7135
+PASS fixture pop.wav                                                    fmt=65534 ch=1 rate=44100  bits=16 container=2  frames=100 data=200 fnv=0x2b94f4a6
+PASS fixture waveformatex-16bit-44100Hz-mono-extra.wav                  fmt=1     ch=1 rate=44100  bits=16 container=2  frames=4   data=8   fnv=0x8f37057e
+PASS fixture waveformatex-16bit-44100Hz-mono.wav                        fmt=1     ch=1 rate=44100  bits=16 container=2  frames=4   data=8   fnv=0x8f37057e
+PASS fixture waveformatex-16bit-44100Hz-stereo.wav                      fmt=1     ch=2 rate=44100  bits=16 container=2  frames=4   data=16  fnv=0x16101c32
+PASS fixture waveformatex-8bit-11025Hz-mono.wav                         fmt=1     ch=1 rate=11025  bits=8  container=1  frames=4   data=4   fnv=0x4b95f515
+PASS fixture waveformatex-ieeefloat-44100Hz-mono.wav                    fmt=3     ch=1 rate=44100  bits=32 container=4  frames=4   data=16  fnv=0x2393c2a7
+PASS fixture waveformatextensible-24bit-192kHz-mono.wav                 fmt=65534 ch=1 rate=192000 bits=24 container=3  frames=4   data=12  fnv=0x2b6e1103
+PASS fixture waveformatextensible-24bit-4byte-48kHz-stereo.wav          fmt=65534 ch=2 rate=48000  bits=24 container=4  frames=2   data=16  fnv=0x3de182b7
+PASS fixture waveformatextensible-32bit-48kHz-stereo.wav                fmt=65534 ch=2 rate=48000  bits=32 container=4  frames=2   data=16  fnv=0x3c38e989
+PASS fixture waveformatextensible-ieeefloat-44100Hz-mono.wav            fmt=65534 ch=1 rate=44100  bits=32 container=4  frames=4   data=16  fnv=0x2393c2a7
+PASS fuzz    crash-24728523ef4be15c838293b676f6853e73723bf4.wav         rejected: chunk b'fmt ' at offset 12 claims 655360 bytes, only 17 remain
+PASS fuzz    crash-b8447179832529c48f9c6bf17feab6337bbc78ea.wav         rejected: chunk b'fmt ' at offset 12 claims 4278190336 bytes, only 21 remain
+PASS fuzz    crash-cbd757427cea12bd8a21f86cd8cf74d98ce56bee.wav         rejected: chunk b'fmt ' at offset 12 claims 2555904 bytes, only 19 remain
+PASS fuzz    crash-e5471f5b58397287b509db7d026e95f1724454f5.wav         rejected: wBitsPerSample is 0
+PASS fuzz    crash-e879de4eb4d206c59e21f0e01def16457af80fdc.wav         rejected: truncated chunk header at offset 44
+PASS fuzz    oom-48ae4cd061ff8578ad3f23dc87624bd365cf5216.wav           rejected: chunk b'oooo' at offset 12 claims 2974173522 bytes, only 2 remain
+PASS write   pcm16_mono.wav                                             fmt=1     ch=1 bits=16 container=2  mask=0x0 bytes=52 sha256=5cd850b80ca3365d
+PASS write   pcm16_stereo.wav                                           fmt=1     ch=2 bits=16 container=2  mask=0x0 bytes=60 sha256=4743ebde05842c34
+PASS write   pcm8_mono_odd.wav                                          fmt=1     ch=1 bits=8  container=1  mask=0x0 bytes=48 sha256=5240672d7b51756b
+PASS write   pcm8_stereo.wav                                            fmt=1     ch=2 bits=8  container=1  mask=0x0 bytes=52 sha256=133b248070640575
+PASS write   pcm24_mono_ext.wav                                         fmt=65534 ch=1 bits=24 container=3  mask=0x1 bytes=80 sha256=b0722ee81c29006b
+PASS write   pcm24_in4_stereo_ext.wav                                   fmt=65534 ch=2 bits=24 container=4  mask=0x3 bytes=84 sha256=2d7b214a6f9111fc
+PASS write   pcm32_stereo_ext.wav                                       fmt=65534 ch=2 bits=32 container=4  mask=0x3 bytes=84 sha256=65a71805c2218f08
+PASS write   pcm16_4ch_ext_mask0x33.wav                                 fmt=65534 ch=4 bits=16 container=2  mask=0x33 bytes=84 sha256=4743ebde05842c34
+PASS write   pcm16_3ch_ext_defaultmask.wav                              fmt=65534 ch=3 bits=16 container=2  mask=0x7 bytes=92 sha256=972639590add0821
+PASS write   pcm8_3ch_ext.wav                                           fmt=65534 ch=3 bits=8  container=1  mask=0x7 bytes=74 sha256=daaaed29d4456191
+PASS write   float32_mono_ext.wav                                       fmt=65534 ch=1 bits=32 container=4  mask=0x1 bytes=84 sha256=e65804b0047d516f
+PASS write   float32_stereo_ext.wav                                     fmt=65534 ch=2 bits=32 container=4  mask=0x3 bytes=100 sha256=8fbb4a156af3683c
+PASS write   float64_stereo_ext.wav                                     fmt=65534 ch=2 bits=64 container=8  mask=0x3 bytes=132 sha256=e3e48822a4ff52df
+PASS write   float64_mono_ext.wav                                       fmt=65534 ch=1 bits=64 container=8  mask=0x1 bytes=100 sha256=c984c48b84fe2d67
+
+RESULT: PASS (fixtures 16/16, fuzz rejected 6/6, roundtrip 14/14; roundtrip files are byte-identical to the oracle encoder)

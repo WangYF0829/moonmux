@@ -1,0 +1,12 @@
+// mp4 — Opus-in-MP4 (ISOBMFF) writer + reader.
+// Container layer only: no third-party dependency; reuses the in-repo ogg/codec
+// packages. See verification/M7-acceptance-60ms.md and docs/PORTING.md.
+import {
+  "WangYF0829/moonmux/ogg",
+  "WangYF0829/moonmux/codec",
+  "moonbitlang/core/encoding/utf8",
+}
+
+import {
+  "moonbitlang/x/fs",
+} for "wbtest"

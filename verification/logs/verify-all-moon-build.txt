@@ -1,0 +1,4 @@
+Artifacts:
+  WangYF0829/moonmux/cmd/main  native  <repo>\_build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exe
+  正在创建库 <repo>\_build\native\debug\build\WangYF0829\moonmux\cmd\main\main.lib 和对象 <repo>\_build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exp
+Finished. moon: ran 5 tasks, now up to date

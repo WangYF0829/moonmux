@@ -1,0 +1,178 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "warn_granule.ogg",
+    "size": 314,
+    "sha256": "111dd3a715dbbbb477720e3aa5f153e1fd9a599b6750189197d9f9824724cbf9"
+  },
+  "valid": true,
+  "status": "ok_with_warnings",
+  "error_count": 0,
+  "warning_count": 2,
+  "error_codes": [],
+  "warning_codes": [
+    "granule_set_without_packet_end",
+    "granule_minus_one_with_packet_end"
+  ],
+  "pages_total": 2,
+  "pages_admissible": 2,
+  "streams_total": 1,
+  "streams_complete": 1,
+  "packets_total": 1,
+  "total_packet_bytes": 258,
+  "orphaned_partials_total": 0,
+  "junk_bytes_total": 0,
+  "pages": [
+    {
+      "index": 0,
+      "offset": 0,
+      "total_len": 283,
+      "header_len": 28,
+      "version": 0,
+      "flags": 2,
+      "flags_hex": "0x02",
+      "continued": false,
+      "bos": true,
+      "eos": false,
+      "reserved_bits": 0,
+      "granule": 5,
+      "serial": 49858,
+      "serial_hex": "0x0000c2c2",
+      "sequence": 0,
+      "checksum": 2805447077,
+      "checksum_hex": "0xa737b9a5",
+      "checksum_calc": 2805447077,
+      "checksum_calc_hex": "0xa737b9a5",
+      "checksum_ok": true,
+      "segment_count": 1,
+      "segments": [
+        255
+      ],
+      "payload_len": 255,
+      "packet_count": 0,
+      "ends_with_continued": true,
+      "admissible": true,
+      "error_codes": []
+    },
+    {
+      "index": 1,
+      "offset": 283,
+      "total_len": 31,
+      "header_len": 28,
+      "version": 0,
+      "flags": 5,
+      "flags_hex": "0x05",
+      "continued": true,
+      "bos": false,
+      "eos": true,
+      "reserved_bits": 0,
+      "granule": -1,
+      "serial": 49858,
+      "serial_hex": "0x0000c2c2",
+      "sequence": 1,
+      "checksum": 675871763,
+      "checksum_hex": "0x2848fc13",
+      "checksum_calc": 675871763,
+      "checksum_calc_hex": "0x2848fc13",
+      "checksum_ok": true,
+      "segment_count": 1,
+      "segments": [
+        3
+      ],
+      "payload_len": 3,
+      "packet_count": 1,
+      "ends_with_continued": false,
+      "admissible": true,
+      "error_codes": []
+    }
+  ],
+  "streams": [
+    {
+      "serial": 49858,
+      "serial_hex": "0x0000c2c2",
+      "pages": [
+        0,
+        1
+      ],
+      "page_offsets": [
+        0,
+        283
+      ],
+      "page_sequences": [
+        0,
+        1
+      ],
+      "page_count": 2,
+      "first_page_index": 0,
+      "last_page_index": 1,
+      "bos_page_index": 0,
+      "eos_page_index": 1,
+      "has_bos": true,
+      "has_eos": true,
+      "first_sequence": 0,
+      "last_sequence": 1,
+      "sequence_contiguous": true,
+      "complete": true,
+      "packet_count": 1,
+      "bytes_total": 258,
+      "first_packet_sha256": "e1ec656c50d333e38733098b2f210d4a06d16381373a4a61d2e3175237c55180",
+      "last_packet_sha256": "e1ec656c50d333e38733098b2f210d4a06d16381373a4a61d2e3175237c55180",
+      "packets": [
+        {
+          "index": 0,
+          "length": 258,
+          "sha256": "e1ec656c50d333e38733098b2f210d4a06d16381373a4a61d2e3175237c55180",
+          "granule": -1,
+          "start_page_index": 0,
+          "start_page_offset": 0,
+          "start_sequence": 0,
+          "start_segment_index": 0,
+          "end_page_index": 1,
+          "end_page_offset": 283,
+          "end_sequence": 1,
+          "end_segment_index": 0,
+          "first_in_page": true,
+          "last_in_page": true,
+          "first_in_stream": false,
+          "last_in_stream": true,
+          "spans_pages": true,
+          "continued_from_previous_page": true
+        }
+      ],
+      "orphaned_partials": [],
+      "error_codes": [],
+      "warning_codes": [
+        "granule_set_without_packet_end",
+        "granule_minus_one_with_packet_end"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "severity": "warning",
+      "code": "granule_set_without_packet_end",
+      "message": "page 0 (seq 0) carries granule 5 but no packet ends on it (RFC 3533 uses -1 for that case)",
+      "serial": 49858,
+      "serial_hex": "0x0000c2c2",
+      "offset": 0,
+      "page_index": 0,
+      "sequence": 0,
+      "granule": 5,
+      "packets_ended": 0
+    },
+    {
+      "severity": "warning",
+      "code": "granule_minus_one_with_packet_end",
+      "message": "page 1 (seq 1) carries granule -1 although 1 packet(s) end on it",
+      "serial": 49858,
+      "serial_hex": "0x0000c2c2",
+      "offset": 283,
+      "page_index": 1,
+      "sequence": 1,
+      "granule": -1,
+      "packets_ended": 1
+    }
+  ]
+}

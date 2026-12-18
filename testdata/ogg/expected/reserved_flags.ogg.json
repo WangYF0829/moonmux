@@ -1,0 +1,133 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "reserved_flags.ogg",
+    "size": 32,
+    "sha256": "b5aad909b2b056e97f0b5b723eff563a83c27aeabc955ae5214e0a7fd47ff5d2"
+  },
+  "valid": false,
+  "status": "invalid",
+  "error_count": 1,
+  "warning_count": 0,
+  "error_codes": [
+    "reserved_flag_bits"
+  ],
+  "warning_codes": [],
+  "pages_total": 1,
+  "pages_admissible": 1,
+  "streams_total": 1,
+  "streams_complete": 0,
+  "packets_total": 1,
+  "total_packet_bytes": 4,
+  "orphaned_partials_total": 0,
+  "junk_bytes_total": 0,
+  "pages": [
+    {
+      "index": 0,
+      "offset": 0,
+      "total_len": 32,
+      "header_len": 28,
+      "version": 0,
+      "flags": 14,
+      "flags_hex": "0x0e",
+      "continued": false,
+      "bos": true,
+      "eos": true,
+      "reserved_bits": 8,
+      "granule": 3,
+      "serial": 61453,
+      "serial_hex": "0x0000f00d",
+      "sequence": 0,
+      "checksum": 524334078,
+      "checksum_hex": "0x1f40b3fe",
+      "checksum_calc": 524334078,
+      "checksum_calc_hex": "0x1f40b3fe",
+      "checksum_ok": true,
+      "segment_count": 1,
+      "segments": [
+        4
+      ],
+      "payload_len": 4,
+      "packet_count": 1,
+      "ends_with_continued": false,
+      "admissible": true,
+      "error_codes": [
+        "reserved_flag_bits"
+      ]
+    }
+  ],
+  "streams": [
+    {
+      "serial": 61453,
+      "serial_hex": "0x0000f00d",
+      "pages": [
+        0
+      ],
+      "page_offsets": [
+        0
+      ],
+      "page_sequences": [
+        0
+      ],
+      "page_count": 1,
+      "first_page_index": 0,
+      "last_page_index": 0,
+      "bos_page_index": 0,
+      "eos_page_index": 0,
+      "has_bos": true,
+      "has_eos": true,
+      "first_sequence": 0,
+      "last_sequence": 0,
+      "sequence_contiguous": true,
+      "complete": false,
+      "packet_count": 1,
+      "bytes_total": 4,
+      "first_packet_sha256": "3a6eb0790f39ac87c94f3856b2dd2c5d110e6811602261a9a923d3bb23adc8b7",
+      "last_packet_sha256": "3a6eb0790f39ac87c94f3856b2dd2c5d110e6811602261a9a923d3bb23adc8b7",
+      "packets": [
+        {
+          "index": 0,
+          "length": 4,
+          "sha256": "3a6eb0790f39ac87c94f3856b2dd2c5d110e6811602261a9a923d3bb23adc8b7",
+          "granule": 3,
+          "start_page_index": 0,
+          "start_page_offset": 0,
+          "start_sequence": 0,
+          "start_segment_index": 0,
+          "end_page_index": 0,
+          "end_page_offset": 0,
+          "end_sequence": 0,
+          "end_segment_index": 0,
+          "first_in_page": true,
+          "last_in_page": true,
+          "first_in_stream": true,
+          "last_in_stream": true,
+          "spans_pages": false,
+          "continued_from_previous_page": false,
+          "data_hex": "64617461"
+        }
+      ],
+      "orphaned_partials": [],
+      "error_codes": [
+        "reserved_flag_bits"
+      ],
+      "warning_codes": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "reserved_flag_bits",
+      "message": "page at offset 0 has reserved header_type_flag bits set (0x08); RFC 3533 defines only bits 0x01/0x02/0x04",
+      "offset": 0,
+      "page_index": 0,
+      "flags": 14,
+      "reserved_bits": 8,
+      "serial": 61453,
+      "serial_hex": "0x0000f00d",
+      "sequence": 0
+    }
+  ]
+}

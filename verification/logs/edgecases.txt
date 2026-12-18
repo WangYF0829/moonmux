@@ -1,0 +1,25 @@
+边界/负例/回归补充测试（verify_edgecases.py）
+exe: _build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exe
+
+== 1. version / help / 用法错误 ==
+  - 15 命令 × (--help/-h/help)、version、18 组用法错误：通过
+
+== 2. 全部 16 个 WAV fixture：CLI info --json 对照独立 wav_oracle ==
+  - 16 个 WAV fixture 的 frames/channels/rate/bits/format/container_bits/channel_mask 全部与 oracle 一致
+
+== 3. tag：保序改写、大小写不敏感、值含 '='、重复键、删除、无改动、多流拒绝 ==
+  - tag 顺序/大小写/含 '=' 值/重复键/删除/无改动/Vorbis 全部通过；非法输入拒绝且无输出
+
+== 4. cat / split / extract 边界（多流、链式、字节一致、越界、目录已存在） ==
+  - cat 多流/链式/组合、split 多流与已有目录、extract 链式/越界/非 Ogg：通过
+
+== 5. seek / chop 边界 ==
+  - seek 0/末尾/越界/段号/非 Ogg/缺失文件：通过
+  - chop 全范围/尾页/500ms 单页/晚起点/越界/多流/链式/非 Ogg/缺失/非法数字：通过
+
+== 6. 截断 / 坏 CRC / 随机字节 / 空文件：全部命令 fail-closed（不崩溃、不产出半成品） ==
+  - 8 类坏输入 × 14 条命令 = 112 次：verify 全部 exit 1；写/变换命令全部 exit 1/2 且无输出；只读 info/dump/seek/tags 不崩溃（Ogg 截断/坏首页与旧工具一样可读合法前缀，由 verify 给出严格失败）
+  - mux 缺失目录/缺失 manifest/坏 manifest、demux 已有目录：通过
+
+边界/负例验证结束：断言 444 条，命令调用 304 次，耗时 7.6s
+RESULT: PASS（边界/负例/回归补充测试）

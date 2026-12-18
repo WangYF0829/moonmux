@@ -1,0 +1,12 @@
+# Not part of any package/release artifact.
+_build/
+reference/
+tools/
+verification/
+testdata/
+*.tar.gz
+*.zip
+pkg.generated.mbti
+*.mbti
+# 申报书仅本地保留，不属于包/发布内容
+项目申报书.md

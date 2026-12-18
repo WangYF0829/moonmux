@@ -1,0 +1,125 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "leading_junk.ogg",
+    "size": 50,
+    "sha256": "139c14fee77c2f877ef6c38625fa257e6177aaaf8a15e12ee62d6fc259e8aeb4"
+  },
+  "valid": true,
+  "status": "ok_with_warnings",
+  "error_count": 0,
+  "warning_count": 1,
+  "error_codes": [],
+  "warning_codes": [
+    "leading_junk"
+  ],
+  "pages_total": 1,
+  "pages_admissible": 1,
+  "streams_total": 1,
+  "streams_complete": 1,
+  "packets_total": 1,
+  "total_packet_bytes": 2,
+  "orphaned_partials_total": 0,
+  "junk_bytes_total": 20,
+  "pages": [
+    {
+      "index": 0,
+      "offset": 20,
+      "total_len": 30,
+      "header_len": 28,
+      "version": 0,
+      "flags": 6,
+      "flags_hex": "0x06",
+      "continued": false,
+      "bos": true,
+      "eos": true,
+      "reserved_bits": 0,
+      "granule": 1,
+      "serial": 66,
+      "serial_hex": "0x00000042",
+      "sequence": 0,
+      "checksum": 2475268391,
+      "checksum_hex": "0x93899927",
+      "checksum_calc": 2475268391,
+      "checksum_calc_hex": "0x93899927",
+      "checksum_ok": true,
+      "segment_count": 1,
+      "segments": [
+        2
+      ],
+      "payload_len": 2,
+      "packet_count": 1,
+      "ends_with_continued": false,
+      "admissible": true,
+      "error_codes": []
+    }
+  ],
+  "streams": [
+    {
+      "serial": 66,
+      "serial_hex": "0x00000042",
+      "pages": [
+        0
+      ],
+      "page_offsets": [
+        20
+      ],
+      "page_sequences": [
+        0
+      ],
+      "page_count": 1,
+      "first_page_index": 0,
+      "last_page_index": 0,
+      "bos_page_index": 0,
+      "eos_page_index": 0,
+      "has_bos": true,
+      "has_eos": true,
+      "first_sequence": 0,
+      "last_sequence": 0,
+      "sequence_contiguous": true,
+      "complete": true,
+      "packet_count": 1,
+      "bytes_total": 2,
+      "first_packet_sha256": "2689367b205c16ce32ed4200942b8b8b1e262dfc70d9bc9fbc77c49699a4f1df",
+      "last_packet_sha256": "2689367b205c16ce32ed4200942b8b8b1e262dfc70d9bc9fbc77c49699a4f1df",
+      "packets": [
+        {
+          "index": 0,
+          "length": 2,
+          "sha256": "2689367b205c16ce32ed4200942b8b8b1e262dfc70d9bc9fbc77c49699a4f1df",
+          "granule": 1,
+          "start_page_index": 0,
+          "start_page_offset": 20,
+          "start_sequence": 0,
+          "start_segment_index": 0,
+          "end_page_index": 0,
+          "end_page_offset": 20,
+          "end_sequence": 0,
+          "end_segment_index": 0,
+          "first_in_page": true,
+          "last_in_page": true,
+          "first_in_stream": true,
+          "last_in_stream": true,
+          "spans_pages": false,
+          "continued_from_previous_page": false,
+          "data_hex": "6f6b"
+        }
+      ],
+      "orphaned_partials": [],
+      "error_codes": [],
+      "warning_codes": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "warning",
+      "code": "leading_junk",
+      "message": "skipped 20 byte(s) before the first 'OggS' capture pattern",
+      "offset": 0,
+      "length": 20,
+      "sha256": "264d9905cc37720fa903391f945e4120312d0bb3e661c175e0f93c644f894e01"
+    }
+  ]
+}

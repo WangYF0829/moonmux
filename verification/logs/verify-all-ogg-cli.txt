@@ -1,0 +1,31 @@
+PASS multi_stream.ogg             verify=ok pages=5 streams=2 packets=7
+PASS chained.ogg                  verify=ok pages=4 streams=2 packets=5
+PASS zero_len_packet.ogg          verify=ok pages=1 streams=1 packets=6
+PASS max_page.ogg                 verify=ok pages=1 streams=1 packets=255
+PASS max_payload_page.ogg         verify=ok pages=2 streams=1 packets=1
+PASS cross_page_packet.ogg        verify=ok pages=3 streams=1 packets=3
+PASS bad_crc.ogg                  verify=rejected errors=1 warnings=0
+PASS truncated.ogg                verify=rejected errors=2 warnings=0
+PASS trailing_junk.ogg            verify=ok pages=1 streams=1 packets=1
+PASS bad_version.ogg              verify=rejected errors=1 warnings=0
+PASS empty.ogg                    verify=rejected errors=1 warnings=0
+PASS junk_only.ogg                verify=rejected errors=1 warnings=1
+PASS leading_junk.ogg             verify=ok pages=1 streams=1 packets=1
+PASS junk_between_pages.ogg       verify=ok pages=2 streams=1 packets=2
+PASS empty_page.ogg               verify=ok pages=3 streams=1 packets=3
+PASS truncated_header.ogg         verify=rejected errors=1 warnings=0
+PASS truncated_segment_table.ogg  verify=rejected errors=1 warnings=0
+PASS seq_gap.ogg                  verify=rejected errors=2 warnings=0
+PASS missing_bos.ogg              verify=rejected errors=2 warnings=0
+PASS missing_eos.ogg              verify=rejected errors=1 warnings=0
+PASS continuation_missing.ogg     verify=rejected errors=2 warnings=0
+PASS continuation_unexpected.ogg  verify=rejected errors=2 warnings=0
+PASS reserved_flags.ogg           verify=rejected errors=1 warnings=0
+PASS duplicate_bos.ogg            verify=rejected errors=2 warnings=0
+PASS page_after_eos.ogg           verify=rejected errors=2 warnings=0
+PASS warn_granule.ogg             verify=ok pages=2 streams=1 packets=1
+PASS unfinished_packet.ogg        verify=rejected errors=1 warnings=0
+PASS opus_sample.opus             verify=ok pages=9 streams=1 packets=303
+PASS vorbis_sample.ogg            verify=ok pages=3 streams=1 packets=48
+
+RESULT: PASS (29 fixtures: verify classification + page/packet differential)

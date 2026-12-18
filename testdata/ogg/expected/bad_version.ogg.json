@@ -1,0 +1,75 @@
+{
+  "oracle": "ogg_oracle.py",
+  "oracle_version": "1.0.0",
+  "spec": "RFC 3533 (Ogg encapsulation format version 0)",
+  "file": {
+    "name": "bad_version.ogg",
+    "size": 35,
+    "sha256": "e1fa52c58659ee3cec5a87e1a28a96a3c29b4b8271f81cfce1291698514ed5b4"
+  },
+  "valid": false,
+  "status": "invalid",
+  "error_count": 1,
+  "warning_count": 0,
+  "error_codes": [
+    "invalid_version"
+  ],
+  "warning_codes": [],
+  "pages_total": 1,
+  "pages_admissible": 0,
+  "streams_total": 0,
+  "streams_complete": 0,
+  "packets_total": 0,
+  "total_packet_bytes": 0,
+  "orphaned_partials_total": 0,
+  "junk_bytes_total": 0,
+  "pages": [
+    {
+      "index": 0,
+      "offset": 0,
+      "total_len": 35,
+      "header_len": 28,
+      "version": 1,
+      "flags": 6,
+      "flags_hex": "0x06",
+      "continued": false,
+      "bos": true,
+      "eos": true,
+      "reserved_bits": 0,
+      "granule": 0,
+      "serial": 2989,
+      "serial_hex": "0x00000bad",
+      "sequence": 0,
+      "checksum": 824595608,
+      "checksum_hex": "0x31265498",
+      "checksum_calc": 824595608,
+      "checksum_calc_hex": "0x31265498",
+      "checksum_ok": true,
+      "segment_count": 1,
+      "segments": [
+        7
+      ],
+      "payload_len": 7,
+      "packet_count": 1,
+      "ends_with_continued": false,
+      "admissible": false,
+      "error_codes": [
+        "invalid_version"
+      ]
+    }
+  ],
+  "streams": [],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "invalid_version",
+      "message": "page at offset 0 has stream_structure_version 1; RFC 3533 defines only version 0",
+      "offset": 0,
+      "page_index": 0,
+      "version": 1,
+      "serial": 2989,
+      "serial_hex": "0x00000bad",
+      "sequence": 0
+    }
+  ]
+}

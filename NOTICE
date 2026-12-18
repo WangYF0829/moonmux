@@ -1,0 +1,32 @@
+moonmux（重写版）
+版权所有 2026 moonmux 重写项目贡献者
+
+本项目采用 Apache License, Version 2.0 许可（见 LICENSE）。
+
+本重写移植/改编了以下开源参考实现。其原始版权声明与许可证文本保存在
+`reference/`（不属于任何发布包）：
+
+  RustAudio/ogg  0.9.1   BSD-3-Clause    https://github.com/RustAudio/ogg
+      Copyright (c) 2016-2017 est31 and contributors
+      Copyright (c) 2002-2015 Xiph.org Foundation
+      作为 `ogg/` 包的参考（``reference/ogg-src/``）。
+
+  ruuda/hound    3.5.1   Apache-2.0       https://github.com/ruuda/hound
+      Copyright Ruud van Asseldonk
+      作为 `wav/` 包的参考（``reference/hound-src/``）。
+
+CLI 与测试使用 `moonbitlang/x`（Apache-2.0）做文件 I/O。
+
+音频解码（仅在 `pipeline/`）使用纯 MoonBit 生态解码器：
+
+  LL728/moonopus    0.2.2   Apache-2.0（含 libopus notice）
+      以 vendored 副本放在 `vendor/moonopus/`，仅含一处 RFC 6716 code-3 位序补丁；
+      见 `vendor/moonopus/` 与 `vendor/README.md`。
+
+  LL728/moonvorbis  0.1.4   Apache-2.0
+      未修改，来自 mooncakes；仅用于 Vorbis 解码。
+
+容器包（`ogg/`、`codec/`、`wav/`、`mp4/`）没有任何第三方依赖。
+`ffmpeg`/`ffprobe` 仅作测试 oracle，不随项目分发。
+
+详见 `THIRD_PARTY.md`、`vendor/README.md` 与 `docs/PORTING.md`。

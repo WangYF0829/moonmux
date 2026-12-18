@@ -1,0 +1,4 @@
+moon 0.1.20261207 (454d7df 2026-12-07) ~\Desktop\moonbit\.mooninstall\extracted\bin\moon.exe
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~\Desktop\moonbit\.mooninstall\extracted\bin\moonc.exe
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~\Desktop\moonbit\.mooninstall\extracted\bin\moonrun.exe
+
