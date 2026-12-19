@@ -60,8 +60,9 @@ exit=1
 因此仅修本项目 TOC 解析还不够：`to-wav` 把包交给 moonopus 时仍会被拒。
 处理：`vendor/moonopus/opus_packet.mbt` 改为 RFC 位序
 （`v = b&0x80, p = b&0x40, M = b&0x3F`），其余文件不变，见
-`vendor/README.md`。`moon.work` 把 `vendor/moonopus` 作为 workspace member
-（同模块名/版本覆盖 registry 缓存；已删 `.mooncakes/LL728/moonopus` 后重建验证）。
+`vendor/README.md`。M7 当时把 `vendor/moonopus` 作为 workspace member 覆盖 registry 缓存；
+2026-12-19 起改为**主模块子包** `WangYF0829/moonmux/vendor/moonopus`（不再有 `moon.work` /
+独立 `moon.mod`），确保发布包与消费者实际使用补丁副本，详见 M9 §8。
 
 本轮新增/修改的关键实现：
 
@@ -74,7 +75,7 @@ exit=1
 | `cmd/main/cmd_info.mbt` | `info` 识别 MP4（`is_mp4`）并输出 track/samples/duration |
 | `cmd/main/cmd_edit.mbt`, `cmd_trim.mbt` | `cat` / `split` / `extract` / `tag` / `seek` / `chop` |
 | `cli/cli.mbt` | 15 命令的解析、usage、`--help`、参数错误约定 |
-| `vendor/moonopus/`, `moon.work` | 打补丁的纯 MoonBit Opus 解码器（Apache-2.0） |
+| `vendor/moonopus/` | 打补丁的纯 MoonBit Opus 解码器（Apache-2.0；2026-12-19 起为主模块子包） |
 | `testdata/media/` | 真实多长度 fixture（ffmpeg/libopus/libvorbis 生成），见 §3 |
 | `tools/verify_acceptance.py` | 全量矩阵（M7 时 195 次命令调用 / 444 断言；2026-12-19 修复后 205 次调用 / 479 断言，见 M9 §8） |
 

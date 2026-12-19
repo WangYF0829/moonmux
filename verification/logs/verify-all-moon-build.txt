@@ -1,4 +1,8 @@
 Artifacts:
-  WangYF0829/moonmux/cmd/main  native  <repo>\_build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exe
-  正在创建库 <repo>\_build\native\debug\build\WangYF0829\moonmux\cmd\main\main.lib 和对象 <repo>\_build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exp
-Finished. moon: ran 5 tasks, now up to date
+  WangYF0829/moonmux/cmd/main  native  <repo>\_build\native\debug\build\cmd\main\main.exe
+Invalid macro definition.
+fs_native.c
+Invalid macro definition.
+file_native.c
+  正在创建库 <repo>\_build\native\debug\build\cmd\main\main.lib 和对象 <repo>\_build\native\debug\build\cmd\main\main.exp
+Finished. moon: ran 16 tasks, now up to date

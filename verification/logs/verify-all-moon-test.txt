@@ -1,8 +1,33 @@
 Total tests: 183, passed: 183, failed: 0.
-  正在创建库 <repo>\_build\native\debug\test\LL728\moonvorbis\moonvorbis.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\LL728\moonvorbis\moonvorbis.blackbox_test.exp
-  正在创建库 <repo>\_build\native\debug\test\WangYF0829\moonmux\cmd\main\main.internal_test.lib 和对象 <repo>\_build\native\debug\test\WangYF0829\moonmux\cmd\main\main.internal_test.exp
-  正在创建库 <repo>\_build\native\debug\test\LL728\moonvorbis\moonvorbis.internal_test.lib 和对象 <repo>\_build\native\debug\test\LL728\moonvorbis\moonvorbis.internal_test.exp
-  正在创建库 <repo>\_build\native\debug\test\WangYF0829\moonmux\cmd\main\main.whitebox_test.lib 和对象 <repo>\_build\native\debug\test\WangYF0829\moonmux\cmd\main\main.whitebox_test.exp
-  正在创建库 <repo>\_build\native\debug\test\WangYF0829\moonmux\cmd\main\main.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\WangYF0829\moonmux\cmd\main\main.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\ogg\ogg.internal_test.lib 和对象 <repo>\_build\native\debug\test\ogg\ogg.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\cli\cli.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\cli\cli.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\vendor\moonopus\moonopus.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\vendor\moonopus\moonopus.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\moonmux.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\moonmux.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\vendor\moonvorbis\moonvorbis.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\vendor\moonvorbis\moonvorbis.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\codec\codec.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\codec\codec.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\cli\cli.internal_test.lib 和对象 <repo>\_build\native\debug\test\cli\cli.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\codec\codec.internal_test.lib 和对象 <repo>\_build\native\debug\test\codec\codec.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\ogg\ogg.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\ogg\ogg.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\moonmux.internal_test.lib 和对象 <repo>\_build\native\debug\test\moonmux.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\pipeline\pipeline.internal_test.lib 和对象 <repo>\_build\native\debug\test\pipeline\pipeline.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\mp4\mp4.internal_test.lib 和对象 <repo>\_build\native\debug\test\mp4\mp4.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\wav\wav.internal_test.lib 和对象 <repo>\_build\native\debug\test\wav\wav.internal_test.exp
+Invalid macro definition.
+fs_native.c
+Invalid macro definition.
+file_native.c
+  正在创建库 <repo>\_build\native\debug\test\pipeline\pipeline.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\pipeline\pipeline.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\vendor\moonvorbis\moonvorbis.internal_test.lib 和对象 <repo>\_build\native\debug\test\vendor\moonvorbis\moonvorbis.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\mp4\mp4.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\mp4\mp4.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\vendor\moonopus\moonopus.internal_test.lib 和对象 <repo>\_build\native\debug\test\vendor\moonopus\moonopus.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\cli\cli.whitebox_test.lib 和对象 <repo>\_build\native\debug\test\cli\cli.whitebox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\ogg\ogg.whitebox_test.lib 和对象 <repo>\_build\native\debug\test\ogg\ogg.whitebox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\cmd\main\main.internal_test.lib 和对象 <repo>\_build\native\debug\test\cmd\main\main.internal_test.exp
+  正在创建库 <repo>\_build\native\debug\test\cmd\main\main.whitebox_test.lib 和对象 <repo>\_build\native\debug\test\cmd\main\main.whitebox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\wav\wav.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\wav\wav.blackbox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\codec\codec.whitebox_test.lib 和对象 <repo>\_build\native\debug\test\codec\codec.whitebox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\mp4\mp4.whitebox_test.lib 和对象 <repo>\_build\native\debug\test\mp4\mp4.whitebox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\pipeline\pipeline.whitebox_test.lib 和对象 <repo>\_build\native\debug\test\pipeline\pipeline.whitebox_test.exp
+  正在创建库 <repo>\_build\native\debug\test\cmd\main\main.blackbox_test.lib 和对象 <repo>\_build\native\debug\test\cmd\main\main.blackbox_test.exp
 moonmux: remux: output path refers to the input file: _build/scratch/cmd_wbtest_atomic/sub/../sub/out.bin
 moonmux: tag: output path refers to the input file: _build/scratch/cmd_wbtest_atomic\sub\.\out.bin

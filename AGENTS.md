@@ -7,13 +7,14 @@
 1. **先参考，再实现。** 从 `reference/` 中固定的源码移植；不要凭记忆发明格式行为。
    在 `docs/PORTING.md` 记录文件/函数对应关系，移植文件保留上游版权声明。
 2. **容器包不得引入三方运行时依赖。** 仅允许 `moonbitlang/x`，且只能用于 CLI
-   （`cmd/main`、`cli`）的文件 I/O。音频解码器依赖只允许放在 `pipeline/`
+   （`cmd/main`、`cli`）的文件 I/O。音频解码器只允许放在 `pipeline/`
    （`LL728/moonopus@0.2.2` 与 `LL728/moonvorbis@0.1.4` 均以打过补丁的副本
-   vendored 在 `vendor/moonopus/`、`vendor/moonvorbis/`，本地补丁清单见
-   `vendor/README.md`）；`ogg/`、`codec/`、`wav/`、`mp4/` 保持零依赖。
-   （M7 范围变更：按用户要求，MP4 remux、`to-ogg`、`to-wav` 及其余旧命令
+   vendored 在 `vendor/moonopus/`、`vendor/moonvorbis/`，**作为主模块子包**
+   `WangYF0829/moonmux/vendor/...` 被 `pipeline/` 导入，发布包因此携带补丁；
+   本地补丁清单见 `vendor/README.md`）；`ogg/`、`codec/`、`wav/`、`mp4/`
+   保持零依赖。（M7 范围变更：按用户要求，MP4 remux、`to-ogg`、`to-wav` 及其余旧命令
    现已纳入范围。2026-12-19 审查修复 A2 起，`moonvorbis` 也改为 vendored，
-   以修正其 BitReader 边界检查。）
+   以修正其 BitReader 边界检查；同日改为子包布局，避免发布后回退到 registry 版本。）
 3. **每个功能都要有证据。** 未满足以下条件不得标为完成：
    - `moon check --deny-warn --target native` 与 `moon fmt --check` 通过；
    - `moon test --deny-warn --target native` 通过，且有真实断言；

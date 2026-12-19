@@ -1,48 +1,48 @@
 moonmux 全量回归（verify_all.py）
 根目录: <repo>
 moon: moon（版本见 verification/logs/toolchain.txt）
-时间: 2026-12-19 13:41:32
+时间: 2026-12-19 15:13:36
 V10 口径: wav_oracle fuzz 6/6 在 Python oracle 解析器上执行；MoonBit WAV 解析器另有 no-panic 测试（见 README/报告 V10）
 
-[PASS] moon fmt --check  (0.7s)  log: verification/logs/verify-all-moon-fmt.txt
-[PASS] moon check --deny-warn --target native  (0.2s)  log: verification/logs/verify-all-moon-check.txt
-[PASS] moon test --deny-warn --target native  (629.2s)  log: verification/logs/verify-all-moon-test.txt
-[PASS] moon build --deny-warn --target native cmd/main  (3.3s)  log: verification/logs/verify-all-moon-build.txt
-[PASS] wav_oracle --check  (0.3s)  log: verification/logs/verify-all-wav-oracle.txt
+[PASS] moon fmt --check  (0.2s)  log: verification/logs/verify-all-moon-fmt.txt
+[PASS] moon check --deny-warn --target native  (1.3s)  log: verification/logs/verify-all-moon-check.txt
+[PASS] moon test --deny-warn --target native  (746.4s)  log: verification/logs/verify-all-moon-test.txt
+[PASS] moon build --deny-warn --target native cmd/main  (0.9s)  log: verification/logs/verify-all-moon-build.txt
+[PASS] wav_oracle --check  (0.1s)  log: verification/logs/verify-all-wav-oracle.txt
   PASS write   float64_stereo_ext.wav                                     fmt=65534 ch=2 bits=64 container=8  mask=0x3 bytes=132 sha256=e3e48822a4ff52df
   PASS write   float64_mono_ext.wav                                       fmt=65534 ch=1 bits=64 container=8  mask=0x1 bytes=100 sha256=c984c48b84fe2d67
   RESULT: PASS (fixtures 16/16, fuzz rejected 6/6, roundtrip 14/14; roundtrip files are byte-identical to the oracle encoder)
-[PASS] ogg_oracle --selftest  (0.4s)  log: verification/logs/verify-all-ogg-oracle-selftest.txt
+[PASS] ogg_oracle --selftest  (0.1s)  log: verification/logs/verify-all-ogg-oracle-selftest.txt
   PASS continuation_mismatches_and_unfinished_packet  missing/unexpected continued flag and EOS with an unfinished packet: complete packets kept, orphans carry full sha256/length
   PASS hex_helper_and_json_stability  decode_hex accepts 0x/spaces/colons; JSON round-trips and serializes deterministically
   selftest: 18 passed, 0 failed
-[PASS] make_fixtures --check  (0.5s)  log: verification/logs/verify-all-ogg-fixtures-check.txt
+[PASS] make_fixtures --check  (0.1s)  log: verification/logs/verify-all-ogg-fixtures-check.txt
   check OK: 29 fixtures, 29 expected JSON files, fixtures.json, README.md are up to date and match the generator
-[PASS] ogg_ffmpeg_check --no-write (optional ffmpeg)  (1.5s)  log: verification/logs/verify-all-ogg-ffmpeg-check.txt
+[PASS] ogg_ffmpeg_check --no-write (optional ffmpeg)  (0.4s)  log: verification/logs/verify-all-ogg-ffmpeg-check.txt
     decode command: <workspace>\ffmpeg\bin\ffmpeg.exe -v error -nostdin -i <repo>\testdata\ogg\vorbis_sample.ogg -map 0:a:0 -f null -
     decode: rc=0 stderr=''
   external status: confirmed — ffprobe/ffmpeg 对账通过（ffprobe 的 nb_read_packets 只数音频包，不含 Opus/Vorbis 头包；ffmpeg remux 会重写注释头 packet，其余包逐字节一致；全量解码通过）
-[PASS] verify_ogg_cli  (3.9s)  commands=46 assertions=5383  log: verification/logs/verify-all-ogg-cli.txt
+[PASS] verify_ogg_cli  (1.0s)  commands=46 assertions=5383  log: verification/logs/verify-all-ogg-cli.txt
   PASS late_bos_negative              oracle+verify reject late BOS; grouped/chained legal; dump fails closed
   RESULT: PASS (29 fixtures: verify codes + page/packet differential + late-BOS/dump negative checks)
   COUNTS: commands=46 assertions=5383 expected_commands=46 expected_assertions=5383
-[PASS] verify_demux_mux  (23.0s)  commands=115 assertions=1456  log: verification/logs/verify-all-demux-mux.txt
+[PASS] verify_demux_mux  (6.5s)  commands=115 assertions=1456  log: verification/logs/verify-all-demux-mux.txt
   PASS neg mux three args                     exit=2
   COUNTS: commands=115 assertions=1456 expected_commands=115 expected_assertions=1456
   RESULT: PASS (13 round-trips + 10 negative cases; 1456 assertions, 115 commands)
-[PASS] verify_acceptance  (702.9s)  commands=205 assertions=479  log: verification/logs/acceptance-matrix.txt
+[PASS] verify_acceptance  (174.8s)  commands=205 assertions=479  log: verification/logs/acceptance-matrix.txt
   Commands executed: 205; assertions: 479
   COUNTS: commands=205 assertions=479 expected_commands=205 expected_assertions=479
   RESULT: PASS (acceptance scenario + all implemented CLI commands, real multi-length media)
-[PASS] verify_edgecases  (22.7s)  commands=304 assertions=628  log: (脚本自身日志见 verification/logs/)
+[PASS] verify_edgecases  (7.7s)  commands=304 assertions=628  log: (脚本自身日志见 verification/logs/)
   COUNTS: commands=304 assertions=628 expected_commands=304 expected_assertions=628
   RESULT: PASS（边界/负例/回归补充测试）
   log: verification\logs\edgecases.txt
-[PASS] verify_realworld  (403.6s)  commands=62 assertions=84  log: (脚本自身日志见 verification/logs/)
+[PASS] verify_realworld  (90.1s)  commands=62 assertions=84  log: (脚本自身日志见 verification/logs/)
   COUNTS: commands=62 assertions=84 expected_commands=62 expected_assertions=84 (videos=2 wavs=3)
   RESULT: PASS（真实录像音轨 + 系统声音；视频轨不支持已明确记录）
   log: verification\logs\realworld-audit.txt
 
-合计阶段: 13 通过 + 0 跳过 + 0 失败（共 13 项）；失败: 0；总耗时: 1792.4s
+合计阶段: 13 通过 + 0 跳过 + 0 失败（共 13 项）；失败: 0；总耗时: 1029.6s
 汇总日志: verification/logs/full-regression.txt
 RESULT: PASS — 每个阶段均通过（改动后必须重跑本脚本）

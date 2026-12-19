@@ -132,14 +132,16 @@ mapping 每项 <S+M 或 255）；`to-ogg` 重建 OpusHead 后再做 codec 校验
 `pipeline/to_wav.mbt` 是新的胶水代码，不是移植的解码器。它先用本项目的 `ogg/` 校验 Ogg
 （`@ogg.verify_bytes`、单流非链式、包组装），再按音频头分派，把解码交给纯 MoonBit 包：
 
-- `LL728/moonopus@0.2.2` —— vendored 于 `vendor/moonopus`；CELT-only、mono、configs 28–31；
+- `LL728/moonopus@0.2.2` —— vendored 为主模块子包 `WangYF0829/moonmux/vendor/moonopus`
+  （2026-12-19 起；不再声明 registry 依赖）；CELT-only、mono、configs 28–31；
   不支持 SILK/hybrid/stereo（`to-wav` 以 exit 1 拒绝）、**DTX/空帧（PLC）**、Ogg 串联与多流
   复用（`vendor/moonopus/README.md`）。本地补丁（见 `vendor/README.md`）：M7 的 RFC 6716
   code-3 位序；2026-12-19 的 `output_gain`（Q7.8 dB，RFC 7845 §5.1，B3）、granule 全程
   Int64 校验（B4）、`OpusHead` 尾随字节容忍（B1）。
-- `LL728/moonvorbis@0.1.4` —— 2026-12-19 起以 vendored 副本放在 `vendor/moonvorbis/`
-  （workspace member；`moon.work` 同时挂 `vendor/moonopus` 与 `vendor/moonvorbis`；支持
-  stereo）。本地补丁：`BitReader` 有界索引/overrun（A2）、`decoder`/`vorbis_setup`/
+- `LL728/moonvorbis@0.1.4` —— 2026-12-19 起以 vendored 副本放在
+  `vendor/moonvorbis/`，作为主模块子包 `WangYF0829/moonmux/vendor/moonvorbis`
+  （不再是独立 workspace/registry 依赖；支持 stereo）。本地补丁：`BitReader`
+  有界索引/overrun（A2）、`decoder`/`vorbis_setup`/
   `vorbis_info`/`mapping`/`codebook` 越界与引用校验、`vorbis_comment` 长度回绕、
   `vorbis_stream.trim_to_granule` 改为 `Result`：granule 比实际解码多出 ≤8192 帧
   （Vorbis 最大块大小）时视为合法编码器尾部 padding，裁到实际解码长度（与 ffmpeg 一致：

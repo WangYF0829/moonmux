@@ -1,6 +1,6 @@
 name = "WangYF0829/moonmux"
 
-version = "0.10.0"
+version = "0.10.1"
 
 readme = "README.md"
 
@@ -28,6 +28,4 @@ supported_targets = [ "native" ]
 
 import {
   "moonbitlang/x@0.5.10",
-  "LL728/moonopus@0.2.2",
-  "LL728/moonvorbis@0.1.4",
 }

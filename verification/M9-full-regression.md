@@ -140,8 +140,9 @@ mp4 18、pipeline 9、cli 16、cmd/main 5））；但申报书中的上述库级
 ## 6. 全量回归门禁（每次改动后必跑）
 
 `tools/verify_all.py` 的 **13 项**（2026-12-18 的 10 阶段实测 PASS、397.4 s；2026-12-19 修复后
-改为 13 项；**2026-12-19 13:41:32–14:11:25 实测 13/13 PASS、总耗时 1792.4 s**；耗时主要受
-纯 MoonBit Vorbis 解码与本机负载影响，约 10–30 分钟；脚本已放宽单命令超时）：
+改为 13 项；**v0.10.1 最终实测 2026-12-19 15:13:36–15:32:31：13/13 PASS、总耗时 1029.6 s**
+（此前修复版一次高负载实测 1792.4 s）；耗时主要受纯 MoonBit Vorbis 解码与本机负载影响，
+约 10–30 分钟；脚本已放宽单命令超时）：
 
 | # | 阶段 / 项 | 结果 |
 |---|---|---|
@@ -198,12 +199,13 @@ $moon = '<workspace>\.mooninstall\extracted\bin\moon.exe'
 
 ## 8. 2026-12-19 审查修复记录（实测结果）
 
-依据《moonmux 功能实现情况审查报告》（A/B/C/V 类）的修复已合入工作树。**最终实测
-（2026-12-19 13:41:32–14:11:25）：`moon fmt --check`/`moon check --deny-warn`/
-`moon test`（183/183，629.2 s）/`moon build` 全部 PASS；`verify_all.py` 13/13 PASS、
-1792.4 s**（acceptance 205/479 702.9 s；edgecases 304/628 22.7 s；realworld 62/84
-403.6 s；ogg_cli 46/5383、demux_mux 115/1456、WAV oracle 16/16、fuzz 6/6、roundtrip 14/14、
-Ogg oracle 自检 18/18；日志均为最终重跑产物）。以下为修复项与对应验证位置：
+依据《moonmux 功能实现情况审查报告》（A/B/C/V 类）的修复已合入工作树；v0.10.1 另完成
+vendored 解码器子包化。**v0.10.1 最终实测（2026-12-19 15:13:36–15:32:31）：
+`moon fmt --check`/`moon check --deny-warn`/`moon test`（183/183，746.4 s）/
+`moon build` 全部 PASS；`verify_all.py` 13/13 PASS、1029.6 s**（acceptance 205/479
+174.8 s；edgecases 304/628 7.7 s；realworld 62/84 90.1 s；ogg_cli 46/5383、
+demux_mux 115/1456、WAV oracle 16/16、fuzz 6/6、roundtrip 14/14、Ogg oracle 自检 18/18；
+日志均为最终重跑产物；此前高负载一次 1792.4 s）。以下为修复项与对应验证位置：
 
 | 审查项 | 修复摘要 | 主要位置 / 测试 |
 |---|---|---|
@@ -225,6 +227,16 @@ cmd/main 5；2026-12-18 基线 143）；`verify_ogg_cli` 46 调用 / 5383 断言
 `verify_realworld` 62 / 84（完整素材 2 视频 + 3 WAV；每少 1 个 WAV 减 1 调用 / 2 断言）；
 `ogg_oracle --selftest` 18 项；`wav_oracle --check` 16/16、fuzz 6/6（Python 侧）、roundtrip 14/14。
 日志：`verification/logs/verify-all-moon-test.txt`、`verification/logs/full-regression.txt`。
+
+> **v0.10.1 发布结构修正（2026-12-19）**：验证“已发布包作为依赖”的消费场景时发现，
+> 当 `vendor/moonopus`、`vendor/moonvorbis` 作为 workspace member 时，本地工作区使用补丁
+> 副本，但消费 `WangYF0829/moonmux@0.10.0` 时 `moon tree` 解析到 registry 的
+> `LL728/moonopus@0.2.2` / `LL728/moonvorbis@0.1.4`（**未含 A2/A3/B3/B4 等补丁**）。
+> 0.10.1 起改为把两者作为**主模块子包** `WangYF0829/moonmux/vendor/{moonopus,moonvorbis}`：
+> 删除独立 `moon.mod` 与 `moon.work`，`moon.mod` 只依赖 `moonbitlang/x@0.5.10`，
+> `pipeline/` 直接导入子包。发布 dry-run 解压包 `moon check` 只使用缓存
+> `moonbitlang/x`，解压包 `moon tree` 仅剩 `moonbitlang/x`；消费者不再回退未打补丁的
+> registry 解码器。**0.10.1 是本修复第一次真正随发布包交付的版本；0.10.0 保持历史。**
 
 > **本机 MSVC 环境说明（2026-12-19）**：直接调用 `moon test` 时，本机曾出现
 > `cl.exe error D8050`（`/Z7` 调试记录写入失败）与 `D8018`（链接器响应文件创建失败）；

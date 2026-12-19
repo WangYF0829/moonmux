@@ -14,16 +14,17 @@ WAV 层来自 [ruuda/hound](https://github.com/ruuda/hound)（Apache-2.0）；�
 > M0–M9 报告与日志。** 内部申报材料仅本地保存，不随仓库或发布包提供；本 README 是
 > 使用/构建说明，边界声明以 `verification/` 的实际验证记录为准。
 
-## 当前状态（2026-12-18，v0.10.0 已发布）
+## 当前状态（2026-12-19，v0.10.1 已发布）
 
-已发布到 mooncakes：`WangYF0829/moonmux@0.10.0`（`moon add WangYF0829/moonmux@0.10.0`）；
-GitHub：<https://github.com/WangYF0829/moonmux>（`master`，匿名根提交）。
-旧版 tags/releases 已从 GitHub 清理；mooncakes 上 0.2.0–0.9.9 旧版本仍保留。
+已发布到 mooncakes：`WangYF0829/moonmux@0.10.1`（`moon add WangYF0829/moonmux@0.10.1`）；
+GitHub：<https://github.com/WangYF0829/moonmux>（`master`，匿名提交）。
+`v0.10.1` 是 2026-12-19 审查修复版；旧版 `v0.10.0` 已发布包/tag/release 与
+mooncakes 0.2.0–0.9.9 仍按历史保留（旧 GitHub tags/releases 已于 2026-12-18 清理）。
 
 > **2026-12-19 审查修复**：按《moonmux 功能实现情况审查报告》修复 A/B/C/V 类与 N1–N6，
 > 修复后 `moon test` **183/183**、`verify_all.py` **13 项全 PASS**（详见
 > [`verification/M9-full-regression.md`](verification/M9-full-regression.md) §8）。
-> mooncakes 上的 `0.10.0` 仍是 2026-12-18 发布的版本；本次修复尚未作为新版本发布。
+> `v0.10.1` 发布说明与已知限制见 GitHub release。
 
 旧项目申报的 **15 个业务子命令**均已实现，另有 `version`/`help`（共 17 个命令名）：
 
@@ -38,7 +39,7 @@ GitHub：<https://github.com/WangYF0829/moonmux>（`master`，匿名根提交）
 | 全量矩阵 | 5 个 Opus 长度（60 ms–6 s）+ 2 个 Vorbis + WAV + MP4：全部命令，**205 次调用 / 479 断言**（2026-12-19 修复后；原 195 次调用 / 444 断言） | **M7**、`verification/logs/acceptance-matrix.txt` |
 | 真实素材 | 2 条真实录像音轨（Opus/Vorbis/AAC）+ 3 个 Windows 系统 WAV：**84 断言 / 62 次调用**（2026-12-19 修复后；原 73/60），并实测视频轨不支持 | **M8**、`verification/logs/realworld-audit.txt` |
 | 边界/负例 | 16 个 WAV info 对账、15 命令 help/usage、tag 保序、cat/split/extract、seek/chop、8 类坏输入 × 14 命令：**304 次调用 / 628 断言**（2026-12-19 修复后；原 304 次调用 / 444 断言） | **M9**、`verification/logs/edgecases.txt` |
-| 全量回归门禁 | `tools/verify_all.py` 一条命令跑 **13 项** = fmt/check/test/build（4）+ build 后 9 项：WAV oracle、Ogg oracle 自检（当前 18 项）、`make_fixtures --check`、`ogg_ffmpeg_check --no-write`（可选）、`verify_ogg_cli`（29 fixture）、`verify_demux_mux`（13 往返 + 10 负例，115 调用/1456 断言）、`verify_acceptance`（205/479）、`verify_edgecases`（304/628）、`verify_realworld`（62/84，可选）；2026-12-19 修复后实测 **13/13 PASS、1792.4 s**（2026-12-18 的 10 阶段实测 397.4 s） | **M9**、`verification/logs/full-regression.txt` |
+| 全量回归门禁 | `tools/verify_all.py` 一条命令跑 **13 项** = fmt/check/test/build（4）+ build 后 9 项：WAV oracle、Ogg oracle 自检（当前 18 项）、`make_fixtures --check`、`ogg_ffmpeg_check --no-write`（可选）、`verify_ogg_cli`（29 fixture）、`verify_demux_mux`（13 往返 + 10 负例，115 调用/1456 断言）、`verify_acceptance`（205/479）、`verify_edgecases`（304/628）、`verify_realworld`（62/84，可选）；v0.10.1 最终实测 **13/13 PASS、1029.6 s**（2026-12-18 的 10 阶段实测 397.4 s） | **M9**、`verification/logs/full-regression.txt` |
 
 测试：`moon test --deny-warn --target native` → 2026-12-19 审查修复后 **183 tests，183 passed**
 （ogg 31、codec 20、wav 84、mp4 18、pipeline 9、cli 16、cmd/main 5；2026-12-18 基线 143）。
@@ -157,10 +158,12 @@ WAV `block_align`、seek 头/多流时基等）；测试日志见
   仍可转封装，`to-ogg` 原样拷贝、不解码。
   `vendor/moonopus/README.md` 还列明 Ogg 串联与多流复用不在支持范围（`to-wav` 只接受单条
   非链式逻辑流）。
-- **Vorbis 解码**：`LL728/moonvorbis@0.1.4`，stereo 支持。帧数遵循 Ogg granule；对
-  ≤8192 帧（Vorbis 最大块大小）的合法编码器尾部 padding，granule 可高于实际解码帧数并
-  裁到实际解码长度（与 ffmpeg 一致：真实 ffmpeg 文件 granule 167315、双方都输出
-  166400 帧）；超过该界限的 granule 报错。但样本值与 ffmpeg 有差异：ffmpeg 生成的
+- **Vorbis 解码**：vendored 的 `LL728/moonvorbis@0.1.4` 补丁副本（主模块子包，不依赖
+  registry），stereo 支持。帧数遵循 Ogg granule；对 ≤8192 帧（Vorbis 最大块大小）的
+  合法编码器尾部 padding，granule 可高于实际解码帧数并裁到实际解码长度（与 ffmpeg
+  一致：真实 ffmpeg 文件 granule 167315、双方都输出 166400 帧）；超过该界限的 granule
+  报错。**残留限制**：≤8192 帧的删包缺口与合法尾部 padding 仅凭 granule 不可区分，
+  不会被拒绝。但样本值与 ffmpeg 有差异：ffmpeg 生成的
   2.5 s fixture max 218 / mean 2.2 LSB（帧数 110250 一致）；真实 3.77 s 音轨 max 1273 /
   mean 51.7 LSB（帧数 166400 一致）；
   旧 `vorbis_sample.ogg` 下 moonvorbis 给 granule 的 44100 帧而 ffmpeg 给 43972 帧，
@@ -242,16 +245,17 @@ WAV `block_align`、seek 头/多流时基等）；测试日志见
 ```powershell
 $env:MOON_HOME = '<workspace>\.mooninstall\extracted'
 $moon = '<workspace>\.mooninstall\extracted\bin\moon.exe'
-& $moon check --deny-warn --target native      # 含 vendored moonopus/moonvorbis workspace 成员
-& $moon test  --deny-warn --target native      # 143 tests
+& $moon check --deny-warn --target native      # 含 vendored moonopus/moonvorbis 子包
+& $moon test  --deny-warn --target native      # 183 tests
 & $moon fmt --check
 & $moon build --deny-warn --target native cmd/main
 ```
 
-`moon.work` 把打补丁的 `vendor/moonopus` 与 `vendor/moonvorbis`（`LL728/moonvorbis@0.1.4`
-的 vendored 副本，含 A2 的 BitReader 边界修复）作为 workspace member；
-`moonbitlang/x@0.5.10` 是 registry 依赖，由 moon 自动缓存。
-由于 workspace 布局，构建产物路径为：
+`vendor/moonopus` 与 `vendor/moonvorbis` 是**本模块的子包**（`WangYF0829/moonmux/vendor/...`），
+`pipeline/` 直接导入；`moon.mod` 不再依赖 registry 的 `LL728/moonopus`/`LL728/moonvorbis`，
+只保留 `moonbitlang/x@0.5.10`。这样发布包与消费者都使用带本地补丁的解码器源码，不会出现
+“本地工作区用 vendor、mooncakes 安装却回退到未打补丁 registry 版本”的问题（2026-12-19 修正）。
+构建产物路径为：
 
 `_build/native/debug/build/WangYF0829/moonmux/cmd/main/main.exe`
 
@@ -260,14 +264,14 @@ $moon = '<workspace>\.mooninstall\extracted\bin\moon.exe'
 > `version` 报 `moonmux 0.1.0`）。如重新出现，**不要使用**；请始终使用
 > `moon build --deny-warn --target native cmd/main` 生成的
 > `_build/native/debug/build/WangYF0829/moonmux/cmd/main/main.exe`（`version` 报
-> `moonmux 0.10.0`）。
+> `moonmux 0.10.1`）。
 
 依赖边界：`ogg/`、`codec/`、`wav/`、`mp4/` **零三方运行时依赖**；只有 `pipeline/` 导入
 解码器。`moonbitlang/x` 只用于文件 I/O 与摘要：`fs` 的生产用法**只在 `cmd/main`**（`cli/`
 是纯参数解析、零导入；各包仅在 `for "test"`/`for "wbtest"` 中导入 `fs` 读 fixture）；
 `moonbitlang/x/crypto`（SHA-256）只在 `cmd/main` 的 `dump` 输出中使用。
-`vendor/moonopus` 与 `vendor/moonvorbis`（2026-12-19 起）是带本地补丁的第三方包，补丁清单
-见 `vendor/README.md`。
+`vendor/moonopus` 与 `vendor/moonvorbis`（2026-12-19 起为主模块子包）是带本地补丁的第三方
+源码，补丁清单见 `vendor/README.md`；`moon.mod` 不再声明这两个 registry 依赖。
 
 ## CLI 用法
 
@@ -363,9 +367,9 @@ $exe = '_build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exe'
   保留名/长路径、dump 失败、seek 坏头、help 未知主题等定向用例）。日志：
   `verification/logs/edgecases.txt`。
 - **全量回归入口** `tools/verify_all.py`：**13 项**（fmt/check/test/build + 9 项 build 后
-  检查/脚本；真实素材与 ffmpeg 可用时全跑）。2026-12-19 修复后实测 **13/13 PASS、
-  1792.4 s**（13:41:32–14:11:25；moon test 629.2 s、acceptance 702.9 s、realworld 403.6 s），
-  日志 `verification/logs/full-regression.txt`。新增日志：
+  检查/脚本；真实素材与 ffmpeg 可用时全跑）。v0.10.1 最终实测 **13/13 PASS、
+  1029.6 s**（2026-12-19 15:13:36–15:32:31；moon test 746.4 s、acceptance 174.8 s、
+  realworld 90.1 s；耗时随负载波动），日志 `verification/logs/full-regression.txt`。新增日志：
   `verify-all-ogg-oracle-selftest.txt`、`verify-all-ogg-fixtures-check.txt`、
   `verify-all-ogg-ffmpeg-check.txt`；其余为 `verify-all-*.txt`。
 - 证据文档：`M0-setup.md`、`M0-oracle.md`、`M1-4-ogg-codec-cli.md`、
@@ -384,9 +388,8 @@ moonmux/
 ├── pipeline/       Ogg → WAV 解码（唯一引入解码器依赖的包）
 ├── cli/            纯参数解析
 ├── cmd/main/       原生 CLI 入口 + 命令实现
-├── vendor/moonopus 打补丁的 LL728/moonopus@0.2.2（Apache-2.0），workspace member
-├── vendor/moonvorbis LL728/moonvorbis@0.1.4 的 vendored 副本（BitReader 边界修复），workspace member
-├── moon.work       workspace："." + "vendor/moonopus" + "vendor/moonvorbis"
+├── vendor/moonopus 主模块子包：打补丁的 LL728/moonopus@0.2.2（Apache-2.0）
+├── vendor/moonvorbis 主模块子包：LL728/moonvorbis@0.1.4 vendored（BitReader 边界修复）
 ├── reference/      固定上游快照（不随发布）
 ├── testdata/       ogg/、wav/、media/ fixture 与 oracle 期望
 ├── tools/oracle/   独立 Python oracle + fixture 生成器

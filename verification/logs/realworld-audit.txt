@@ -25,19 +25,19 @@ wavs: ['chimes.wav', 'notify.wav', 'Alarm01.wav']
   - info：10666 ms；ffmpeg 解码 512000 帧（10.667 s）
   - remux：126489 B；ffprobe duration=10.667000s, nb_frames=178；ffmpeg 可解码
   - remux MP4 ffmpeg 解码：512328 帧（ffmpeg 自身 m4a 参考 512328 帧；Ogg 内容 512000 帧，M7 padding 口径）；PCM 对参考 max_diff=0 LSB，mean_diff=0.000 LSB
-  - to-wav 16-bit：512000 帧；对 ffmpeg：max_diff=1.0 LSB，mean_diff=0.515 LSB；峰值=11693（非静音）；耗时 8.09s
+  - to-wav 16-bit：512000 帧；对 ffmpeg：max_diff=1.0 LSB，mean_diff=0.515 LSB；峰值=11693（非静音）；耗时 2.24s
   - seek 5000 ms：seek: segment=1 page=6 offset=48020 time_ms=4073 granule=195840 (target_ms=5000)
   - chop 2000..4000 ms：36752 B，verify OK，ffmpeg 可解码，ffprobe duration≈3.060000s（页精度）
   - tag 增/删、seek、chop、extract/split（单流逐字节）、cat：全部通过 oracle/ffmpeg/verify
 
 == 4. 真实音轨 → Vorbis stereo 44.1 kHz：to-wav（独立解码器差异如实记录） ==
-  - to-wav 16-bit：166400 帧（ffmpeg 166400）；2ch/16bit/44100 Hz；耗时 375.2s（≈99× 实时，慢是已知限制）
+  - to-wav 16-bit：166400 帧（ffmpeg 166400）；2ch/16bit/44100 Hz；耗时 82.3s（≈22× 实时，慢是已知限制）
   - 对 ffmpeg 解码：max_diff=1273.0 LSB，mean_diff=51.67 LSB，峰值=15980（独立 Vorbis 解码器，不保证逐样本一致）
 
 == 5. 真实音轨的 audio-only AAC MP4：info 可读；to-ogg 明确拒绝非 Opus ==
   - info：container=mp4, codec=mp4a, 2ch/48000 Hz, samples=178, duration≈3819 ms（generic sample entry）
   - to-ogg：exit 1，'the track is not Opus (codec=mp4a)'，无输出
 
-真实素材验证结束：退出码检查/断言 84 条，命令调用 62 次，耗时 402.5s
+真实素材验证结束：退出码检查/断言 84 条，命令调用 62 次，耗时 89.8s
 COUNTS: commands=62 assertions=84 expected_commands=62 expected_assertions=84 (videos=2 wavs=3)
 RESULT: PASS（真实录像音轨 + 系统声音；视频轨不支持已明确记录）

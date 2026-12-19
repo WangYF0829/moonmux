@@ -10,8 +10,8 @@ import {
   "WangYF0829/moonmux/ogg",
   "WangYF0829/moonmux/codec",
   "WangYF0829/moonmux/wav",
-  "LL728/moonopus",
-  "LL728/moonvorbis",
+  "WangYF0829/moonmux/vendor/moonopus",
+  "WangYF0829/moonmux/vendor/moonvorbis",
 }
 
 import {

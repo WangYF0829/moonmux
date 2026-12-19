@@ -3,7 +3,7 @@
 // help/usage text. No file I/O happens here.
 
 ///|
-pub const VERSION : String = "0.10.0"
+pub const VERSION : String = "0.10.1"
 
 ///|
 pub(all) enum Command {
