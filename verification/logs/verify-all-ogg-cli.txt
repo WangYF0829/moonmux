@@ -1,31 +1,33 @@
-PASS multi_stream.ogg             verify=ok pages=5 streams=2 packets=7
-PASS chained.ogg                  verify=ok pages=4 streams=2 packets=5
-PASS zero_len_packet.ogg          verify=ok pages=1 streams=1 packets=6
-PASS max_page.ogg                 verify=ok pages=1 streams=1 packets=255
-PASS max_payload_page.ogg         verify=ok pages=2 streams=1 packets=1
-PASS cross_page_packet.ogg        verify=ok pages=3 streams=1 packets=3
-PASS bad_crc.ogg                  verify=rejected errors=1 warnings=0
-PASS truncated.ogg                verify=rejected errors=2 warnings=0
-PASS trailing_junk.ogg            verify=ok pages=1 streams=1 packets=1
-PASS bad_version.ogg              verify=rejected errors=1 warnings=0
-PASS empty.ogg                    verify=rejected errors=1 warnings=0
-PASS junk_only.ogg                verify=rejected errors=1 warnings=1
-PASS leading_junk.ogg             verify=ok pages=1 streams=1 packets=1
-PASS junk_between_pages.ogg       verify=ok pages=2 streams=1 packets=2
-PASS empty_page.ogg               verify=ok pages=3 streams=1 packets=3
-PASS truncated_header.ogg         verify=rejected errors=1 warnings=0
-PASS truncated_segment_table.ogg  verify=rejected errors=1 warnings=0
-PASS seq_gap.ogg                  verify=rejected errors=2 warnings=0
-PASS missing_bos.ogg              verify=rejected errors=2 warnings=0
-PASS missing_eos.ogg              verify=rejected errors=1 warnings=0
-PASS continuation_missing.ogg     verify=rejected errors=2 warnings=0
-PASS continuation_unexpected.ogg  verify=rejected errors=2 warnings=0
-PASS reserved_flags.ogg           verify=rejected errors=1 warnings=0
-PASS duplicate_bos.ogg            verify=rejected errors=2 warnings=0
-PASS page_after_eos.ogg           verify=rejected errors=2 warnings=0
-PASS warn_granule.ogg             verify=ok pages=2 streams=1 packets=1
-PASS unfinished_packet.ogg        verify=rejected errors=1 warnings=0
-PASS opus_sample.opus             verify=ok pages=9 streams=1 packets=303
-PASS vorbis_sample.ogg            verify=ok pages=3 streams=1 packets=48
+PASS multi_stream.ogg             verify=ok codes=[] warnings=0 pages=5 streams=2 packets=7
+PASS chained.ogg                  verify=ok codes=[] warnings=0 pages=4 streams=2 packets=5
+PASS zero_len_packet.ogg          verify=ok codes=[] warnings=0 pages=1 streams=1 packets=6
+PASS max_page.ogg                 verify=ok codes=[] warnings=0 pages=1 streams=1 packets=255
+PASS max_payload_page.ogg         verify=ok codes=[] warnings=0 pages=2 streams=1 packets=1
+PASS cross_page_packet.ogg        verify=ok codes=[] warnings=0 pages=3 streams=1 packets=3
+PASS bad_crc.ogg                  verify=rejected errors=['bad_crc'] warnings=[]
+PASS truncated.ogg                verify=rejected errors=['truncated_payload', 'missing_eos'] warnings=[]
+PASS trailing_junk.ogg            verify=ok codes=[] warnings=1 pages=1 streams=1 packets=1
+PASS bad_version.ogg              verify=rejected errors=['invalid_version'] warnings=[]
+PASS empty.ogg                    verify=rejected errors=['empty_input'] warnings=[]
+PASS junk_only.ogg                verify=rejected errors=['no_ogg_pages'] warnings=[]
+PASS leading_junk.ogg             verify=ok codes=[] warnings=1 pages=1 streams=1 packets=1
+PASS junk_between_pages.ogg       verify=ok codes=[] warnings=1 pages=2 streams=1 packets=2
+PASS empty_page.ogg               verify=ok codes=[] warnings=0 pages=3 streams=1 packets=3
+PASS truncated_header.ogg         verify=rejected errors=['truncated_header'] warnings=[]
+PASS truncated_segment_table.ogg  verify=rejected errors=['truncated_segment_table'] warnings=[]
+PASS seq_gap.ogg                  verify=rejected errors=['sequence_gap'] warnings=[]
+PASS missing_bos.ogg              verify=rejected errors=['missing_bos'] warnings=[]
+PASS missing_eos.ogg              verify=rejected errors=['missing_eos'] warnings=[]
+PASS continuation_missing.ogg     verify=rejected errors=['continuation_flag_missing'] warnings=[]
+PASS continuation_unexpected.ogg  verify=rejected errors=['unexpected_continuation'] warnings=[]
+PASS reserved_flags.ogg           verify=rejected errors=['reserved_flag_bits'] warnings=[]
+PASS duplicate_bos.ogg            verify=rejected errors=['duplicate_bos'] warnings=[]
+PASS page_after_eos.ogg           verify=rejected errors=['page_after_eos'] warnings=[]
+PASS warn_granule.ogg             verify=ok codes=[] warnings=2 pages=2 streams=1 packets=1
+PASS unfinished_packet.ogg        verify=rejected errors=['incomplete_packet'] warnings=[]
+PASS opus_sample.opus             verify=ok codes=[] warnings=0 pages=9 streams=1 packets=303
+PASS vorbis_sample.ogg            verify=ok codes=[] warnings=0 pages=3 streams=1 packets=48
+PASS late_bos_negative              oracle+verify reject late BOS; grouped/chained legal; dump fails closed
 
-RESULT: PASS (29 fixtures: verify classification + page/packet differential)
+RESULT: PASS (29 fixtures: verify codes + page/packet differential + late-BOS/dump negative checks)
+COUNTS: commands=46 assertions=5383 expected_commands=46 expected_assertions=5383

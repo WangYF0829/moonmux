@@ -38,7 +38,7 @@
 |---|---|---|---|---|---|
 | Ogg | RustAudio/ogg | 0.9.1 / `2a34e08e36cf3ed438005ccb113d8c596032cdaf` | 2025-01-12 | BSD-3-Clause | `2e79f8a9…16da` |
 | WAV | ruuda/hound | 3.5.1 / `9a11bf0f8229e6f990b4365b1332c9aec5317d9d` | 2026-08-09 | Apache-2.0 | `5f0c7820…7d92` |
-| 文件 I/O | moonbitlang/x | 0.5.10（moon.mod；缓存离线可用） | — | Apache-2.0 | 仅 CLI 依赖 |
+| 文件 I/O | moonbitlang/x | 0.5.10（moon.mod；缓存离线可用） | — | Apache-2.0 | 生产文件 I/O 仅在 `cmd/main`（`cli/` 零导入，纯参数解析）；各包仅在测试中导入 `moonbitlang/x/fs` 读 fixture |
 
 参考源与许可全文随仓库保存（`reference/*-src/LICENSE|license`），`THIRD_PARTY.md`/`NOTICE` 已登记。
 
@@ -66,6 +66,6 @@
 | M3 | OpusHead / Vorbis ID / comments | 完成：同文件 |
 | M4 | CLI `info` `verify` `dump` `tags`（Ogg+WAV info） | 完成：同文件 |
 | M6 | WAV 读/写（hound 移植） | 完成：`M6-wav.md` |
-| M5 | `demux` / `mux` 包级往返 + manifest | 完成：`M5-demux-mux.md`（13 往返 + 9 负例 PASS） |
-| M7 | MP4（inspect/remux/to-ogg）+ `to-wav` + 全部旧命令多长度真实素材全量验证 | 完成（2026-12-17）：`M7-acceptance-60ms.md`；当前 M9 更新为 143 tests、矩阵 195 命令 / 444 断言、边界 304 命令 / 444 断言、`verify_all` 10 阶段 PASS；见 `M9-full-regression.md` |
+| M5 | `demux` / `mux` 包级往返 + manifest | 完成：`M5-demux-mux.md`（13 往返 + 9 负例 PASS；2026-12-19 后为 13 往返 + 10 负例，115 调用/1456 断言） |
+| M7 | MP4（inspect/remux/to-ogg）+ `to-wav` + 全部旧命令多长度真实素材全量验证 | 完成（2026-12-17）：`M7-acceptance-60ms.md`；2026-12-18 M9 时为 143 tests、矩阵 195 次调用 / 444 断言、边界 304 次调用 / 444 断言、`verify_all` 10 阶段 PASS；2026-12-19 修复后的最终计数/阶段数以 `M9-full-regression.md` 更新与日志为准 |
 | M8 | `cat`/`split`/`extract`/`tag`/`seek`/`chop` | 完成（2026-12-17，含在 M7 矩阵与 `cmd/main/cmd_edit.mbt`、`cmd_trim.mbt`） |

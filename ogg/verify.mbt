@@ -4,6 +4,11 @@
 // invariants that the ported reader relies on and reports all findings instead
 // of stopping at the first problem. It complements the strict page parser (CRC,
 // version, reserved flags, truncation) and the packet state machine.
+//
+// Every finding carries a stable machine-readable `code` matching the
+// independent Python oracle (`tools/oracle/ogg_oracle.py`); `severity` and
+// `message` remain for humans. Codes are part of the differential contract
+// checked by `tools/verify_ogg_cli.py`.
 
 ///|
 pub(all) enum Severity {
@@ -14,6 +19,9 @@ pub(all) enum Severity {
 ///|
 pub(all) struct Finding {
   severity : Severity
+  /// Stable machine-readable code (e.g. `bad_crc`, `missing_eos`,
+  /// `granule_set_without_packet_end`, `late_bos`).
+  code : String
   message : String
 }
 
@@ -30,13 +38,85 @@ pub fn has_errors(findings : Array[Finding]) -> Bool {
 }
 
 ///|
+fn index_of_serial(arr : Array[UInt32], v : UInt32) -> Int32 {
+  let mut i = 0
+  while i < arr.length() {
+    if arr[i] == v {
+      return i
+    }
+    i = i + 1
+  }
+  -1
+}
+
+///|
+fn has_error_code(findings : Array[Finding], code : String) -> Bool {
+  for f in findings {
+    match f.severity {
+      Error => if f.code == code { return true }
+      Warning => ()
+    }
+  }
+  false
+}
+
+///|
 /// Verify page-level invariants and packet assembly. The caller is expected to
-/// have parsed the pages strictly (capture/version/CRC/truncation).
+/// have parsed the pages (strictly for CRC/version/truncation; reserved flag
+/// bits are reported here as `reserved_flag_bits`, mirroring the oracle).
 pub fn verify_pages(pages : Array[Page]) -> Array[Finding] {
   let findings : Array[Finding] = []
   if pages.length() == 0 {
-    findings.push({ severity: Error, message: "no Ogg pages found", })
+    findings.push({
+      severity: Error,
+      code: "no_ogg_pages",
+      message: "no Ogg pages found",
+    })
     return findings
+  }
+  // Physical-order rule for grouped multiplexing (RFC 3533 §4 / Appendix A):
+  // all BOS pages of a group must precede every data page. A new logical
+  // stream may only start with BOS after data pages when every earlier stream
+  // has already ended (chained streams). Late BOS while any earlier stream is
+  // still open is an error.
+  let seen_serials : Array[UInt32] = []
+  let ended_serials : Array[UInt32] = []
+  let mut seen_data_page = false
+  let mut pi = 0
+  while pi < pages.length() {
+    let p = pages[pi]
+    let first_seen = index_of_serial(seen_serials, p.serial) < 0
+    if first_seen && is_bos(p.header_type) && seen_data_page {
+      let open_tags : Array[String] = []
+      for s in seen_serials {
+        if index_of_serial(ended_serials, s) < 0 {
+          open_tags.push(s.to_string())
+        }
+      }
+      if open_tags.length() > 0 {
+        findings.push({
+          severity: Error,
+          code: "late_bos",
+          message: "page " +
+          pi.to_string() +
+          " (serial " +
+          p.serial.to_string() +
+          "): BOS page for a new logical stream appears after data pages while stream(s) " +
+          open_tags[0] +
+          " have not ended; grouped multiplexing requires all BOS pages before any data page",
+        })
+      }
+    }
+    if first_seen {
+      seen_serials.push(p.serial)
+    }
+    if is_eos(p.header_type) && index_of_serial(ended_serials, p.serial) < 0 {
+      ended_serials.push(p.serial)
+    }
+    if !is_bos(p.header_type) {
+      seen_data_page = true
+    }
+    pi = pi + 1
   }
   // Group pages by logical stream serial (in first-seen order).
   let serials : Array[UInt32] = []
@@ -70,24 +150,28 @@ pub fn verify_pages(pages : Array[Page]) -> Array[Finding] {
     if !is_bos(first.header_type) {
       findings.push({
         severity: Error,
+        code: "missing_bos",
         message: tag + "first page does not have BOS flag",
       })
     }
     if is_continued(first.header_type) {
       findings.push({
         severity: Error,
+        code: "unexpected_continuation",
         message: tag + "first page has the continued flag set",
       })
     }
     if first.sequence != 0U {
       findings.push({
         severity: Error,
+        code: "sequence_start_nonzero",
         message: tag +
         "first page sequence is " +
         first.sequence.to_string() +
         " (expected 0)",
       })
     }
+    let mut seen_eos = false
     let mut i = 0
     while i < g.length() {
       let p = g[i]
@@ -96,7 +180,18 @@ pub fn verify_pages(pages : Array[Page]) -> Array[Finding] {
         if is_bos(p.header_type) {
           findings.push({
             severity: Error,
+            code: "duplicate_bos",
             message: tag + "page " + seq + ": BOS flag on a non-first page",
+          })
+        }
+        if seen_eos {
+          findings.push({
+            severity: Error,
+            code: "page_after_eos",
+            message: tag +
+            "page " +
+            seq +
+            ": page appears after a page carrying the EOS flag",
           })
         }
         let prev = g[i - 1]
@@ -106,6 +201,11 @@ pub fn verify_pages(pages : Array[Page]) -> Array[Finding] {
         if starts_continued != prev_ends_continued {
           findings.push({
             severity: Error,
+            code: if starts_continued {
+              "unexpected_continuation"
+            } else {
+              "continuation_flag_missing"
+            },
             message: tag +
             "page " +
             seq +
@@ -118,8 +218,16 @@ pub fn verify_pages(pages : Array[Page]) -> Array[Finding] {
         }
         let expected = first.sequence + i.reinterpret_as_uint()
         if p.sequence != expected {
+          let delta = (p.sequence.to_uint64() - expected.to_uint64()) &
+            0xFFFFFFFFUL
+          let code = if delta < 0x80000000UL {
+            "sequence_gap"
+          } else {
+            "sequence_out_of_order"
+          }
           findings.push({
             severity: Error,
+            code,
             message: tag +
             "page " +
             seq +
@@ -129,17 +237,8 @@ pub fn verify_pages(pages : Array[Page]) -> Array[Finding] {
           })
         }
       }
-      if is_eos(p.header_type) && i + 1 < g.length() {
-        findings.push({
-          severity: Error,
-          message: tag + "page " + seq + ": EOS flag on a non-final page",
-        })
-      }
-      if i + 1 == g.length() && !is_eos(p.header_type) {
-        findings.push({
-          severity: Error,
-          message: tag + "last page " + seq + " does not have the EOS flag",
-        })
+      if is_eos(p.header_type) {
+        seen_eos = true
       }
       let mut ends = 0
       for s in p.segments {
@@ -150,6 +249,7 @@ pub fn verify_pages(pages : Array[Page]) -> Array[Finding] {
       if ends > 0 && p.granule_position == -1L {
         findings.push({
           severity: Warning,
+          code: "granule_minus_one_with_packet_end",
           message: tag +
           "page " +
           seq +
@@ -158,9 +258,22 @@ pub fn verify_pages(pages : Array[Page]) -> Array[Finding] {
           " completed packet(s) but granule position is -1",
         })
       }
+      if ends == 0 && p.granule_position != -1L {
+        findings.push({
+          severity: Warning,
+          code: "granule_set_without_packet_end",
+          message: tag +
+          "page " +
+          seq +
+          ": carries granule " +
+          p.granule_position.to_string() +
+          " but no packet ends on it (RFC 3533 uses -1 for that case)",
+        })
+      }
       if p.granule_position < -1L {
         findings.push({
           severity: Warning,
+          code: "granule_negative_other_than_minus_one",
           message: tag +
           "page " +
           seq +
@@ -169,28 +282,64 @@ pub fn verify_pages(pages : Array[Page]) -> Array[Finding] {
       }
       i = i + 1
     }
-    // The stream's final page must not leave a packet unfinished.
     let last_page = g[g.length() - 1]
+    if !seen_eos {
+      findings.push({
+        severity: Error,
+        code: "missing_eos",
+        message: tag +
+        "last page " +
+        last_page.sequence.to_string() +
+        " does not have the EOS flag",
+      })
+    }
+    // The stream's final page must not leave a packet unfinished.
     if last_page.segments.length() > 0 &&
       last_page.segments[last_page.segments.length() - 1] == 255 {
       findings.push({
         severity: Error,
+        code: "incomplete_packet",
         message: tag +
         "stream ends with an unfinished packet (final page's last segment is 255)",
       })
     }
     si = si + 1
   }
-  // Packet assembly (BOS/continuation order, cross-page gluing).
+  // Packet assembly (BOS/continuation order, cross-page gluing). Failures
+  // already explained by a structural finding above (missing/duplicate BOS,
+  // continuation mismatch) are not double-reported.
   match packets_of_pages(pages) {
     Ok(_) => ()
-    Err(e) =>
-      findings.push({
-        severity: Error,
-        message: "packet assembly failed: " + e.describe(),
-      })
+    Err(e) => {
+      let explained = has_error_code(findings, "missing_bos") ||
+        has_error_code(findings, "duplicate_bos") ||
+        has_error_code(findings, "continuation_flag_missing") ||
+        has_error_code(findings, "unexpected_continuation")
+      if !explained {
+        findings.push({
+          severity: Error,
+          code: "packet_assembly_failed",
+          message: "packet assembly failed: " + e.describe(),
+        })
+      }
+    }
   }
   findings
+}
+
+///|
+/// Classify a `Truncated` page parse failure from the raw bytes at `at`
+/// (`parse_page_at` keeps one `Truncated` variant for all three stages).
+fn truncated_page_code(data : BytesView, at : Int32) -> String {
+  let n = data.length()
+  if n - at < HEADER_SIZE {
+    return "truncated_header"
+  }
+  let nseg = data[at + 26].to_int()
+  if n - at < HEADER_SIZE + nseg {
+    return "truncated_segment_table"
+  }
+  "truncated_payload"
 }
 
 ///|
@@ -199,12 +348,27 @@ pub fn verify_pages(pages : Array[Page]) -> Array[Finding] {
 /// recaptured and reported as warnings; a page that starts with a valid
 /// capture pattern but is malformed (bad CRC/version/flags/truncated) is an
 /// error. All findings are returned; `has_errors` decides the exit code.
+///
+/// Error/warning codes follow the independent oracle:
+///   bad_crc, invalid_version, reserved_flag_bits, truncated_header,
+///   truncated_segment_table, truncated_payload, empty_input, no_ogg_pages,
+///   missing_bos, duplicate_bos, missing_eos, page_after_eos, sequence_gap,
+///   sequence_out_of_order, continuation_flag_missing,
+///   unexpected_continuation, incomplete_packet, late_bos,
+///   packet_assembly_failed
+///   leading_junk, skipped_junk, trailing_junk,
+///   granule_set_without_packet_end, granule_minus_one_with_packet_end,
+///   granule_negative_other_than_minus_one
 pub fn verify_bytes(data : BytesView) -> Array[Finding] {
   let findings : Array[Finding] = []
   let pages : Array[Page] = []
   let n = data.length()
   if n == 0 {
-    findings.push({ severity: Error, message: "empty input (no Ogg pages)", })
+    findings.push({
+      severity: Error,
+      code: "empty_input",
+      message: "empty input (no Ogg pages)",
+    })
     return findings
   }
   let mut pos = 0
@@ -212,32 +376,61 @@ pub fn verify_bytes(data : BytesView) -> Array[Finding] {
   while pos < n {
     let at = find_capture(data, pos)
     if at < 0 {
-      findings.push({
-        severity: Warning,
-        message: "trailing non-page bytes: " +
-        (n - pos).to_string() +
-        " byte(s) at offset " +
-        pos.to_string(),
-      })
+      // With no pages at all, junk-only input is reported as no_ogg_pages
+      // (no separate trailing_junk warning), matching the oracle.
+      if pages.length() > 0 && !page_error {
+        findings.push({
+          severity: Warning,
+          code: "trailing_junk",
+          message: "trailing non-page bytes: " +
+          (n - pos).to_string() +
+          " byte(s) at offset " +
+          pos.to_string(),
+        })
+      }
       break
     }
     if at > pos {
       findings.push({
         severity: Warning,
+        code: if pos == 0 {
+          "leading_junk"
+        } else {
+          "skipped_junk"
+        },
         message: "skipped " +
         (at - pos).to_string() +
         " non-page byte(s) at offset " +
         pos.to_string(),
       })
     }
-    match parse_page_at(data, at, verify_crc=true) {
+    match parse_page_at(data, at, verify_crc=true, allow_reserved_flags=true) {
       Ok((p, next)) => {
+        if (p.header_type & 0xF8) != 0 {
+          findings.push({
+            severity: Error,
+            code: "reserved_flag_bits",
+            message: "at offset " +
+            at.to_string() +
+            ": reserved Ogg header-type flag bits set: " +
+            p.header_type.to_string(),
+          })
+        }
         pages.push(p)
         pos = next
       }
       Err(e) => {
+        let code = match e {
+          CrcMismatch(_, _) => "bad_crc"
+          InvalidVersion(_) => "invalid_version"
+          InvalidFlags(_) => "reserved_flag_bits"
+          Truncated(_) => truncated_page_code(data, at)
+          NoCapturePattern => "no_ogg_pages"
+          InvalidData(_) => "invalid_page"
+        }
         findings.push({
           severity: Error,
+          code,
           message: "at offset " + at.to_string() + ": " + e.describe(),
         })
         page_error = true
@@ -247,7 +440,11 @@ pub fn verify_bytes(data : BytesView) -> Array[Finding] {
   }
   if pages.length() == 0 {
     if !page_error {
-      findings.push({ severity: Error, message: "no Ogg pages found", })
+      findings.push({
+        severity: Error,
+        code: "no_ogg_pages",
+        message: "no Ogg pages found",
+      })
     }
     return findings
   }

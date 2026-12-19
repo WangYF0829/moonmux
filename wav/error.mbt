@@ -39,6 +39,10 @@ pub(all) enum WavError {
   InvalidFmtChunkSize(Int32)
   /// `nChannels` is zero.
   ZeroChannels
+  /// `nBlockAlign` is not a whole multiple of `nChannels`, so the container
+  /// width (`block_align / channels`) and frame count are undefined. Carries
+  /// `(block_align, channels)`. Rejected before any integer-division guess.
+  BlockAlignNotMultipleOfChannels(Int32, Int32)
   /// `wBitsPerSample` exceeds the container (`block_align / channels` bytes).
   /// Carries `(bits_per_sample, container_bits)`.
   SampleBitsExceedContainer(Int32, Int32)
@@ -54,9 +58,11 @@ pub(all) enum WavError {
   /// A fmt chunk size that the chosen format does not allow. PCM accepts 16,
   /// 18 and 40; IEEE float accepts 16 and 18.
   UnsupportedFmtChunkSize(Int32)
-  /// PCM inside a WAVEFORMATEX/WAVEFORMATEXTENSIBLE header uses a bit depth
-  /// other than 8, 16 or 24 (hound rejects 32 there; plain 16-byte fmt allows
-  /// 32).
+  /// PCM (`wFormatTag == 1`) inside an extended WAVEFORMATEX-style fmt chunk
+  /// (18 or 40 bytes) uses a bit depth other than 8, 16 or 24. Plain 16-byte
+  /// PCMWAVEFORMAT allows 32-bit PCM, and WAVE_FORMAT_EXTENSIBLE (tag 0xFFFE,
+  /// 40-byte fmt) accepts 32-bit PCM as well; this error is only about the
+  /// tag-1 extended-header path.
   UnsupportedPcmBits(Int32)
   /// IEEE float WAVEFORMATEX has a non-zero `cbSize`.
   UnexpectedWaveFormatExSize(Int32)
@@ -115,6 +121,11 @@ pub fn WavError::describe(self : WavError) -> String {
     MissingDataChunk => "missing data chunk"
     InvalidFmtChunkSize(n) => "invalid fmt chunk size " + n.to_string()
     ZeroChannels => "file contains zero channels"
+    BlockAlignNotMultipleOfChannels(block_align, channels) =>
+      "block align " +
+      block_align.to_string() +
+      " is not a multiple of the channel count " +
+      channels.to_string()
     SampleBitsExceedContainer(bits, container_bits) =>
       "bits per sample " +
       bits.to_string() +
@@ -131,7 +142,7 @@ pub fn WavError::describe(self : WavError) -> String {
     UnsupportedPcmBits(bits) =>
       "bits per sample " +
       bits.to_string() +
-      " is not valid for a PCM WAVEFORMATEX header (8, 16 or 24)"
+      " is not valid for a PCM WAVEFORMATEX header (8, 16 or 24); 32-bit PCM requires the 16-byte PCMWAVEFORMAT or WAVE_FORMAT_EXTENSIBLE"
     UnexpectedWaveFormatExSize(n) =>
       "unexpected WAVEFORMATEX size " + n.to_string()
     UnsupportedFloatBits(bits) =>

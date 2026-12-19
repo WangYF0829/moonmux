@@ -1,0 +1,19 @@
+ffmpeg: <workspace>\ffmpeg\bin\ffmpeg.exe (ffmpeg version n9.1-53-gc00b149001-20261216 Copyright (c) 2000-2026 the FFmpeg developers)
+ffprobe: <workspace>\ffmpeg\bin\ffprobe.exe
+- opus_sample.opus: status=confirmed confirmed=True
+  summary: ffprobe codec=opus channels=1 rate=48000 audio_packets=301 (oracle 303 total - 2 headers = 301 audio, match=True); remux valid=True packets=303 sha_equal=False comment_header_only_diff=True; decode rc=0
+  ffprobe command: <workspace>\ffmpeg\bin\ffprobe.exe -v error -count_packets -show_entries format=format_name,duration,size,bit_rate:stream=index,codec_name,codec_type,channels,sample_rate,start_time,duration,nb_read_packets -of json <repo>\testdata\ogg\opus_sample.opus
+  ffprobe: format=ogg codec=opus channels=1 rate=48000 nb_read_packets=301 stderr=''
+  remux command: <workspace>\ffmpeg\bin\ffmpeg.exe -v error -nostdin -y -i <repo>\testdata\ogg\opus_sample.opus -map 0:a:0 -c:a copy -f ogg <TMP>\remux.ogg
+  remux: rc=0 valid=True pages=9 packets=303 packets_identical=False stderr=''
+  decode command: <workspace>\ffmpeg\bin\ffmpeg.exe -v error -nostdin -i <repo>\testdata\ogg\opus_sample.opus -map 0:a:0 -f null -
+  decode: rc=0 stderr=''
+- vorbis_sample.ogg: status=confirmed confirmed=True
+  summary: ffprobe codec=vorbis channels=2 rate=44100 audio_packets=45 (oracle 48 total - 3 headers = 45 audio, match=True); remux valid=True packets=48 sha_equal=False comment_header_only_diff=True; decode rc=0
+  ffprobe command: <workspace>\ffmpeg\bin\ffprobe.exe -v error -count_packets -show_entries format=format_name,duration,size,bit_rate:stream=index,codec_name,codec_type,channels,sample_rate,start_time,duration,nb_read_packets -of json <repo>\testdata\ogg\vorbis_sample.ogg
+  ffprobe: format=ogg codec=vorbis channels=2 rate=44100 nb_read_packets=45 stderr=''
+  remux command: <workspace>\ffmpeg\bin\ffmpeg.exe -v error -nostdin -y -i <repo>\testdata\ogg\vorbis_sample.ogg -map 0:a:0 -c:a copy -f ogg <TMP>\remux.ogg
+  remux: rc=0 valid=True pages=3 packets=48 packets_identical=False stderr=''
+  decode command: <workspace>\ffmpeg\bin\ffmpeg.exe -v error -nostdin -i <repo>\testdata\ogg\vorbis_sample.ogg -map 0:a:0 -f null -
+  decode: rc=0 stderr=''
+external status: confirmed — ffprobe/ffmpeg 对账通过（ffprobe 的 nb_read_packets 只数音频包，不含 Opus/Vorbis 头包；ffmpeg remux 会重写注释头 packet，其余包逐字节一致；全量解码通过）

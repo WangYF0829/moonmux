@@ -216,13 +216,14 @@ fn usage_of(command : String) -> String {
 }
 
 ///|
-/// Strict non-negative decimal integer for numeric CLI arguments (rejects
-/// signs, whitespace, overflow and non-digits). Returns `None` otherwise.
-fn parse_uint_token(s : String) -> Int32? {
+/// Strict non-negative decimal Int64 for numeric CLI arguments (rejects
+/// signs, whitespace, non-digits and overflow above 2^63-1). Returns `None`
+/// otherwise. No value is ever wrapped or truncated.
+fn parse_nonneg_i64(s : String) -> Int64? {
   if s.length() == 0 {
     return None
   }
-  let mut v = 0
+  let mut v : Int64 = 0L
   let mut i = 0
   while i < s.length() {
     match s.get_char(i) {
@@ -231,10 +232,10 @@ fn parse_uint_token(s : String) -> Int32? {
         if d < 0 || d > 9 {
           return None
         }
-        if v > 214748364 {
+        if v > (9223372036854775807L - d.to_int64()) / 10L {
           return None
         }
-        v = v * 10 + d
+        v = v * 10L + d.to_int64()
       }
       None => return None
     }
@@ -258,11 +259,32 @@ pub fn parse_args(args : Array[String]) -> Result[Command, CliError] {
   }
   let first = args[0]
   if first == "help" || first == "-h" || first == "--help" {
-    if args.length() > 1 && args[1] != "--help" && args[1] != "-h" {
-      let cmd = args[1]
-      return Ok(HelpFor(cmd))
+    if args.length() == 1 {
+      return Ok(Help)
     }
-    return Ok(Help)
+    let topic = args[1]
+    if topic == "--help" || topic == "-h" {
+      if args.length() > 2 {
+        return Err({
+          message: "help takes at most one command name; extra: " + args[2],
+          usage: usage(),
+        })
+      }
+      return Ok(Help)
+    }
+    if !is_known_command(topic) {
+      return Err({
+        message: "unknown help topic: '" + topic + "'",
+        usage: usage(),
+      })
+    }
+    if args.length() > 2 {
+      return Err({
+        message: "help takes at most one command name; extra: " + args[2],
+        usage: usage(),
+      })
+    }
+    return Ok(HelpFor(topic))
   }
   if first == "version" || first == "--version" {
     if args.length() > 1 {
@@ -348,15 +370,22 @@ pub fn parse_args(args : Array[String]) -> Result[Command, CliError] {
         usage: usage_of(cmd),
       })
     }
-    let n = match parse_uint_token(positional[1]) {
+    let n = match parse_nonneg_i64(positional[1]) {
       Some(v) =>
-        if v >= 1 {
-          v
-        } else {
+        if v < 1L {
           return Err({
             message: "stream index must be >= 1 (got '" + positional[1] + "')",
             usage: usage_of(cmd),
           })
+        } else if v > 2147483647L {
+          return Err({
+            message: "stream index is out of range (max 2147483647): '" +
+            positional[1] +
+            "'",
+            usage: usage_of(cmd),
+          })
+        } else {
+          v.to_int()
         }
       None =>
         return Err({
@@ -404,8 +433,8 @@ pub fn parse_args(args : Array[String]) -> Result[Command, CliError] {
         usage: usage_of(cmd),
       })
     }
-    let ms = match parse_uint_token(positional[1]) {
-      Some(v) => v.to_int64()
+    let ms = match parse_nonneg_i64(positional[1]) {
+      Some(v) => v
       None =>
         return Err({
           message: "seek time must be a non-negative integer (milliseconds), got '" +
@@ -415,17 +444,24 @@ pub fn parse_args(args : Array[String]) -> Result[Command, CliError] {
         })
     }
     let seg = if positional.length() == 3 {
-      match parse_uint_token(positional[2]) {
+      match parse_nonneg_i64(positional[2]) {
         Some(v) =>
-          if v >= 1 {
-            v
-          } else {
+          if v < 1L {
             return Err({
               message: "segment index must be >= 1 (got '" +
               positional[2] +
               "')",
               usage: usage_of(cmd),
             })
+          } else if v > 2147483647L {
+            return Err({
+              message: "segment index is out of range (max 2147483647): '" +
+              positional[2] +
+              "'",
+              usage: usage_of(cmd),
+            })
+          } else {
+            v.to_int()
           }
         None =>
           return Err({
@@ -453,8 +489,8 @@ pub fn parse_args(args : Array[String]) -> Result[Command, CliError] {
         usage: usage_of(cmd),
       })
     }
-    let start = match parse_uint_token(positional[2]) {
-      Some(v) => v.to_int64()
+    let start = match parse_nonneg_i64(positional[2]) {
+      Some(v) => v
       None =>
         return Err({
           message: "chop start_ms must be a non-negative integer (got '" +
@@ -463,8 +499,8 @@ pub fn parse_args(args : Array[String]) -> Result[Command, CliError] {
           usage: usage_of(cmd),
         })
     }
-    let end = match parse_uint_token(positional[3]) {
-      Some(v) => v.to_int64()
+    let end = match parse_nonneg_i64(positional[3]) {
+      Some(v) => v
       None =>
         return Err({
           message: "chop end_ms must be a non-negative integer (got '" +

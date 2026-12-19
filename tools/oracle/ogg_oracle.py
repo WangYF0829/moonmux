@@ -610,6 +610,12 @@ def _assemble(data: bytes, pages: list[dict[str, Any]], findings: list[dict[str,
         if partial["kind"] == "orphan":
             emit_unexpected_continuation(serial, entry)
 
+    # Physical-order state for the grouped-multiplexing rule (RFC 3533 §4 /
+    # Appendix A): all BOS pages of a group must precede every data page. A
+    # new logical stream may start with BOS after data pages only once every
+    # earlier stream has ended (chained streams).
+    seen_data_page = False
+
     for page in pages:
         if not page["admissible"]:
             continue
@@ -640,6 +646,26 @@ def _assemble(data: bytes, pages: list[dict[str, Any]], findings: list[dict[str,
                 "warning_codes": [],
             }
         st = states[serial]
+
+        # --- physical grouped-BOS ordering ---------------------------------
+        # A BOS page for a not-yet-seen stream that appears after a data page
+        # is a late BOS when any earlier stream is still open. Chained streams
+        # are allowed: the earlier streams have all carried EOS by then.
+        first_page_of_stream = st["prev_sequence"] is None
+        if page["bos"] and first_page_of_stream and seen_data_page:
+            open_prior = [s for s in order if s != serial and not states[s]["has_eos"]]
+            if open_prior:
+                add(
+                    "error",
+                    "late_bos",
+                    "BOS page %d (seq %d) for new logical stream %s appears after data pages while logical stream(s) %s have not ended; grouped multiplexing requires all BOS pages before any data page"
+                    % (page_index, sequence, hex32(serial), ", ".join(hex32(s) for s in open_prior)),
+                    serial,
+                    offset=offset,
+                    page_index=page_index,
+                    sequence=sequence,
+                    open_streams=[hex32(s) for s in open_prior],
+                )
 
         # --- BOS / EOS / sequence continuity -------------------------------
         if st["prev_sequence"] is None:
@@ -872,6 +898,8 @@ def _assemble(data: bytes, pages: list[dict[str, Any]], findings: list[dict[str,
             st["partial"] = cur
 
         st["prev_sequence"] = sequence
+        if not page["bos"]:
+            seen_data_page = True
 
     # --- end of physical bitstream: stream-level completeness checks ---------
     streams: list[dict[str, Any]] = []
@@ -1399,6 +1427,52 @@ def run_selftest() -> list[dict[str, Any]]:
         _eq([s["pages"] for s in rep2["streams"]], [[0, 1], [2, 3]], "chained page ownership")
         _eq([s["packet_count"] for s in rep2["streams"]], [3, 2], "chained packet counts")
         return "grouped: 5 interleaved pages -> 2 streams / 7 packets; chained: 2+2 pages -> 2 sequential streams / 5 packets"
+
+    @case("late_bos_after_data_page_in_grouped_streams")
+    def _late_bos():
+        A, B = 0x000A0A0A, 0x000B0B0B
+        # A starts, data pages follow, then B's BOS appears while A is open.
+        late = b"".join([
+            encode_packets_page(A, 0, [b"a0"], 1, flags=FLAG_BOS),
+            encode_packets_page(A, 1, [b"a1"], 2),
+            encode_packets_page(B, 0, [b"b0"], 3, flags=FLAG_BOS),
+            encode_packets_page(B, 1, [b"b1"], 4, flags=FLAG_EOS),
+            encode_packets_page(A, 2, [b"a2"], 5, flags=FLAG_EOS),
+        ])
+        rep = analyze(late, "late_bos.ogg")
+        _eq((rep["valid"], rep["error_codes"]), (False, ["late_bos"]), "late BOS report")
+        hits = [f for f in rep["findings"] if f["code"] == "late_bos"]
+        _eq(len(hits), 1, "one late_bos finding")
+        f = hits[0]
+        _eq((f["severity"], f["serial"], f["page_index"], f["offset"], f["sequence"]),
+            ("error", B, 2, len(encode_packets_page(A, 0, [b"a0"], 1, flags=FLAG_BOS))
+             + len(encode_packets_page(A, 1, [b"a1"], 2)), 0),
+            "late_bos fields")
+        _eq(f["open_streams"], [hex32(A)], "open earlier streams")
+        _eq((rep["packets_total"], rep["streams_total"]), (5, 2), "packets still assembled")
+        # The late_bos finding is attributed to the new stream B whose BOS page
+        # violates the physical order; A's own pages remain contiguous and
+        # complete, while B is marked incomplete.
+        _eq([s["complete"] for s in rep["streams"]], [True, False], "late BOS marks the new stream B incomplete; A stays complete")
+        # All BOS pages first (valid grouped) and chained (BOS after EOS) must
+        # keep passing: covered by the previous case, re-asserted here compactly.
+        grouped_ok = b"".join([
+            encode_packets_page(A, 0, [b"a0"], 1, flags=FLAG_BOS),
+            encode_packets_page(B, 0, [b"b0"], 1, flags=FLAG_BOS),
+            encode_packets_page(A, 1, [b"a1"], 2, flags=FLAG_EOS),
+            encode_packets_page(B, 1, [b"b1"], 2, flags=FLAG_EOS),
+        ])
+        _eq((analyze(grouped_ok, "grouped_ok.ogg")["valid"],
+             analyze(grouped_ok, "grouped_ok.ogg")["error_codes"]), (True, []), "grouped all-BOS-first valid")
+        chained_ok = b"".join([
+            encode_packets_page(A, 0, [b"a0"], 1, flags=FLAG_BOS),
+            encode_packets_page(A, 1, [b"a1"], 2, flags=FLAG_EOS),
+            encode_packets_page(B, 0, [b"b0"], 1, flags=FLAG_BOS),
+            encode_packets_page(B, 1, [b"b1"], 2, flags=FLAG_EOS),
+        ])
+        _eq((analyze(chained_ok, "chained_ok.ogg")["valid"],
+             analyze(chained_ok, "chained_ok.ogg")["error_codes"]), (True, []), "chained BOS-after-EOS valid")
+        return "late BOS for a new stream after a data page while an earlier stream is open -> error late_bos; all-BOS-first grouped and chained stay valid"
 
     @case("empty_page_and_empty_stream_pages")
     def _empty_pages():

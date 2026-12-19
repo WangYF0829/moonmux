@@ -158,11 +158,13 @@ pub fn WavFile::new(spec : WavSpec, data : Bytes) -> Result[WavFile, WavError] {
 /// and EXTENSIBLE channel mask.
 ///
 /// Use this for 24-in-4 (`spec.bits_per_sample == 24`,
-/// `bytes_per_sample == 4`; the fourth byte is written as zero and ignored on
-/// decode, exactly like hound's `write_le_i24_4` / `read_le_i24_4`) and for a
-/// non-default `dwChannelMask` (e.g. 4 channels with `0x33`). For specs that
-/// encode as PCMWAVEFORMAT (channels <= 2 and bits <= 16) the mask is not
-/// representable and is ignored (stored as 0, not written).
+/// `bytes_per_sample == 4`) and for a non-default `dwChannelMask` (e.g. 4
+/// channels with `0x33`). Sample bytes are copied **verbatim**: the fourth
+/// container byte of each 24-in-4 sample is preserved by `to_bytes` and
+/// ignored on decode, matching hound's `read_le_i24_4`; only
+/// `from_int_samples` writes a zero fourth byte when it constructs data.
+/// For specs that encode as PCMWAVEFORMAT (channels <= 2 and bits <= 16) the
+/// mask is not representable and is ignored (stored as 0, not written).
 ///
 /// The canonical tag is chosen like hound's writer: tag 1 for PCM and tag 3
 /// for IEEE float when `channels <= 2 && bits <= 16` (in practice only PCM

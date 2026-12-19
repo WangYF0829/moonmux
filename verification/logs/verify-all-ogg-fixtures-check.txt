@@ -1,0 +1,1 @@
+check OK: 29 fixtures, 29 expected JSON files, fixtures.json, README.md are up to date and match the generator

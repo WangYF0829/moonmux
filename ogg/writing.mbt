@@ -104,13 +104,15 @@ fn page_header_for(
 pub struct PacketWriter {
   serials : Array[UInt32]
   states : Array[CurrentPageState]
+  ended : Array[Bool]
+  mut recorded_error : String?
   out : Buffer
 }
 
 ///|
 /// Create an empty writer.
 pub fn PacketWriter::new() -> PacketWriter {
-  { serials: [], states: [], out: Buffer(), }
+  { serials: [], states: [], ended: [], recorded_error: None, out: Buffer(), }
 }
 
 ///|
@@ -133,6 +135,7 @@ fn PacketWriter::state_index(self : PacketWriter, serial : UInt32) -> Int32 {
   }
   self.serials.push(serial)
   self.states.push(new_page_state())
+  self.ended.push(false)
   self.serials.length() - 1
 }
 
@@ -241,12 +244,8 @@ fn PacketWriter::emit_page(
 }
 
 ///|
-/// Write one packet to the logical stream `serial`.
-///
-/// `inf` forces a page flush (`EndPage`) or ends the logical stream
-/// (`EndStream`, sets EOS). `absgp` is the packet's absolute granule
-/// position; the page granule is derived from the last packet finishing on it.
-pub fn PacketWriter::write_packet(
+/// Internal unchecked write, called only after the ended/error guards pass.
+fn PacketWriter::write_packet_impl(
   self : PacketWriter,
   pck : Bytes,
   serial : UInt32,
@@ -299,10 +298,122 @@ pub fn PacketWriter::write_packet(
     self.emit_page(idx, is_end_stream)
     self.states[idx].pck_last_overflow_idx = None
   }
+  if is_end_stream {
+    self.ended[idx] = true
+  }
 }
 
 ///|
-/// The bytes written so far (all emitted pages).
+/// Record a sticky writer error (the first one wins) without raising.
+fn PacketWriter::note_error(self : PacketWriter, message : String) -> Unit {
+  match self.recorded_error {
+    None => self.recorded_error = Some(message)
+    Some(_) => ()
+  }
+}
+
+///|
+/// Write one packet to the logical stream `serial`, reporting protocol
+/// errors.
+///
+/// `inf` forces a page flush (`EndPage`) or ends the logical stream
+/// (`EndStream`, sets EOS). `absgp` is the packet's absolute granule
+/// position; the page granule is derived from the last packet finishing on it.
+///
+/// Each logical stream is closed by `EndStream`: any later write to the same
+/// serial (and any write after an earlier error) returns
+/// `Err(InvalidData(...))`, records a sticky error on the writer and emits
+/// no bytes. Other, still-open serials are unaffected. The legacy
+/// `write_packet` entry point discards the `Result`; use this checked entry
+/// point or inspect `error()` / `to_bytes_checked()`.
+pub fn PacketWriter::write_packet_checked(
+  self : PacketWriter,
+  pck : Bytes,
+  serial : UInt32,
+  inf : PacketWriteEndInfo,
+  absgp : Int64,
+) -> Result[Unit, OggError] {
+  match self.recorded_error {
+    Some(msg) => return Err(InvalidData(msg))
+    None => ()
+  }
+  let existing = self.find_state(serial)
+  if existing >= 0 && self.ended[existing] {
+    let msg = "packet written to logical stream " +
+      serial.to_string() +
+      " after EndStream"
+    self.note_error(msg)
+    return Err(InvalidData(msg))
+  }
+  self.write_packet_impl(pck, serial, inf, absgp)
+  Ok(())
+}
+
+///|
+/// Write one packet to the logical stream `serial`.
+///
+/// `inf` forces a page flush (`EndPage`) or ends the logical stream
+/// (`EndStream`, sets EOS). `absgp` is the packet's absolute granule
+/// position; the page granule is derived from the last packet finishing on it.
+///
+/// This compatibility entry point returns `Unit` so existing callers (for
+/// example the MP4 writer) keep their signature. Protocol violations — a
+/// write to a serial already closed by `EndStream`, or any write after an
+/// earlier violation — are never appended: they record a sticky error that
+/// can be observed through `error()` / `to_bytes_checked()`; new code should
+/// prefer `write_packet_checked` and handle the returned error.
+pub fn PacketWriter::write_packet(
+  self : PacketWriter,
+  pck : Bytes,
+  serial : UInt32,
+  inf : PacketWriteEndInfo,
+  absgp : Int64,
+) -> Unit {
+  match self.write_packet_checked(pck, serial, inf, absgp) {
+    Ok(_) => ()
+    Err(_) => ()
+  }
+}
+
+///|
+/// First sticky protocol error recorded by this writer, or `None`.
+pub fn PacketWriter::error(self : PacketWriter) -> String? {
+  self.recorded_error
+}
+
+///|
+/// True if this writer recorded a protocol error (e.g. writing after
+/// `EndStream`).
+pub fn PacketWriter::has_error(self : PacketWriter) -> Bool {
+  match self.recorded_error {
+    Some(_) => true
+    None => false
+  }
+}
+
+///|
+/// True if `serial` has been closed by `EndStream`.
+pub fn PacketWriter::is_ended(self : PacketWriter, serial : UInt32) -> Bool {
+  let idx = self.find_state(serial)
+  idx >= 0 && self.ended[idx]
+}
+
+///|
+/// Checked form of `to_bytes`: returns the recorded protocol error, if any,
+/// instead of silently returning a truncated/incorrect stream.
+pub fn PacketWriter::to_bytes_checked(
+  self : PacketWriter,
+) -> Result[Bytes, OggError] {
+  match self.recorded_error {
+    Some(msg) => Err(InvalidData(msg))
+    None => Ok(self.out.to_bytes())
+  }
+}
+
+///|
+/// The bytes written so far (all emitted pages). Protocol errors are not
+/// signalled here for signature compatibility; inspect `error()` or use
+/// `to_bytes_checked()` when writes may follow `EndStream`.
 pub fn PacketWriter::to_bytes(self : PacketWriter) -> Bytes {
   self.out.to_bytes()
 }

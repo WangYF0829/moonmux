@@ -8,6 +8,9 @@ fn ms_of_samples(samples : Int64) -> Int64 {
 
 ///|
 fn run_remux(input : String, output : String) -> Int32 {
+  if reject_output_alias("remux", [input], output) {
+    return 2
+  }
   let data = read_input_or_exit(input)
   let bytes = match @mp4.remux_ogg_opus(data) {
     Ok(b) => b
@@ -16,9 +19,12 @@ fn run_remux(input : String, output : String) -> Int32 {
       return 1
     }
   }
-  if !fs_put_bytes(output, bytes) {
-    eprintln("moonmux: remux: cannot write output: " + output)
-    return 2
+  match atomic_write_file(output, bytes, allow_overwrite=true) {
+    Ok(_) => ()
+    Err(msg) => {
+      eprintln("moonmux: remux: " + msg)
+      return 2
+    }
   }
   match @mp4.inspect(bytes) {
     Ok(info) =>
@@ -62,6 +68,9 @@ fn run_remux(input : String, output : String) -> Int32 {
 
 ///|
 fn run_to_ogg(input : String, output : String) -> Int32 {
+  if reject_output_alias("to-ogg", [input], output) {
+    return 2
+  }
   let data = read_input_or_exit(input)
   let bytes = match @mp4.demux_mp4_opus(data) {
     Ok(b) => b
@@ -70,9 +79,12 @@ fn run_to_ogg(input : String, output : String) -> Int32 {
       return 1
     }
   }
-  if !fs_put_bytes(output, bytes) {
-    eprintln("moonmux: to-ogg: cannot write output: " + output)
-    return 2
+  match atomic_write_file(output, bytes, allow_overwrite=true) {
+    Ok(_) => ()
+    Err(msg) => {
+      eprintln("moonmux: to-ogg: " + msg)
+      return 2
+    }
   }
   let pages = match @ogg.parse_pages(bytes.exact_view()) {
     Ok(p) => p.length()
@@ -104,6 +116,9 @@ fn run_to_ogg(input : String, output : String) -> Int32 {
 
 ///|
 fn run_to_wav(input : String, output : String, bits : Int32) -> Int32 {
+  if reject_output_alias("to-wav", [input], output) {
+    return 2
+  }
   let data = read_input_or_exit(input)
   let bytes = match @pipeline.to_wav(data, bits) {
     Ok(b) => b
@@ -112,9 +127,12 @@ fn run_to_wav(input : String, output : String, bits : Int32) -> Int32 {
       return 1
     }
   }
-  if !fs_put_bytes(output, bytes) {
-    eprintln("moonmux: to-wav: cannot write output: " + output)
-    return 2
+  match atomic_write_file(output, bytes, allow_overwrite=true) {
+    Ok(_) => ()
+    Err(msg) => {
+      eprintln("moonmux: to-wav: " + msg)
+      return 2
+    }
   }
   match @wav.WavFile::parse(bytes) {
     Ok(f) =>

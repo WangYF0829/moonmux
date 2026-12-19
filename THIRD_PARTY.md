@@ -9,7 +9,7 @@
 | [ruuda/hound](https://github.com/ruuda/hound) | 3.5.1 / `9a11bf0f8229e6f990b4365b1332c9aec5317d9d` | Apache-2.0 | `wav/` 的参考（RIFF/WAVE 读写） |
 | [moonbitlang/x](https://github.com/moonbitlang/x) | 0.5.10（moon.mod） | Apache-2.0 | CLI 与测试的文件 I/O（`moonbitlang/x/fs`） |
 | [LL728/moonopus](https://mooncakes.io/docs/LL728/moonopus) | 0.2.2（moon.mod），vendored 于 `vendor/moonopus/` | Apache-2.0（含 libopus notice：`vendor/moonopus/LICENSE-LIBOPUS`） | 仅 `pipeline/` 的 Opus 解码；CELT-only、mono、configs 28–31。本地补丁：RFC 6716 code-3 位序（`vendor/README.md`） |
-| [LL728/moonvorbis](https://mooncakes.io/docs/LL728/moonvorbis) | 0.1.4（moon.mod） | Apache-2.0 | 仅 `pipeline/` 的 Vorbis 解码（支持 stereo） |
+| [LL728/moonvorbis](https://mooncakes.io/docs/LL728/moonvorbis) | 0.1.4（moon.mod），vendored 于 `vendor/moonvorbis/` | Apache-2.0 | 仅 `pipeline/` 的 Vorbis 解码（支持 stereo）。本地边界加固补丁：BitReader 越界、截断 setup/音频包、granule 校验（见 `vendor/README.md`） |
 
 ## RustAudio/ogg（BSD-3-Clause）
 
@@ -42,7 +42,11 @@ RFC 6716 Figure 5 规定 TOC code-3 帧数字节 MSB-first（`v = b>>7`、`p = (
 
 ## LL728/moonvorbis 0.1.4（Apache-2.0）
 
-未修改，来自 registry，仅被 `pipeline/` 导入。解码 Vorbis I；帧数遵循 Ogg granule。
+以打过补丁的副本 vendored 在 `vendor/moonvorbis/`，仅被 `pipeline/` 导入。
+补丁包括 BitReader 边界检查、截断 setup/音频包拒绝、granule 超过实解长度或
+缺包短输出报错、链式/多流拒绝等；见 `vendor/README.md` 的补丁清单。上游
+`README.md` 与 `LICENSE` 原样保留，上游 README 中“BitReader 带越界检查”的
+描述在本副本中才真正成立。解码 Vorbis I；帧数遵循 Ogg granule。
 与 ffmpeg 在旧 `vorbis_sample.ogg` 上的保真度差异及解码性能限制记录在 README 与
 `verification/M8-real-world-audit.md`。
 

@@ -7,6 +7,9 @@
 >   [`verification/logs/acceptance-matrix.txt`](logs/acceptance-matrix.txt)
 > · 本脚本用到的真实录像/系统声音**仅本机测试，不入库**；需要本机存在
 >   `<real-video-dir>/*.mp4` 与 `C:\Windows\Media\*.wav` 才能重跑。
+> · 2026-12-19 更新：本文档为 M8（2026-12-17 深夜）的历史素材审计记录；审查修复后的最终
+>   测试计数、修复项与全量回归以 M9 更新/最终日志为准。已补 verify 边界、DTX/PLC、256 MiB
+>   上限与 fixture 自包含口径。
 
 ## 1. 为什么加这一轮
 
@@ -16,7 +19,7 @@ M7 的矩阵用的是 ffmpeg/libopus/libvorbis 生成的**多长度真实编码�
 因此 M8 用**本机真实录像（H.264+AAC，含非静音语音/音乐）** 与 **Windows 系统声音 WAV**
 再跑一遍端到端，并对“未支持/未实现”的部分逐项给出证据，而不是只重复合成 fixture。
 
-## 2. 真实素材与结果（脚本实测，73 断言 / 60 次命令调用 / 约 90–395 s（负载相关），PASS）
+## 2. 真实素材与结果（脚本实测，73 断言 / 60 次命令调用 / 约 90–395 s（负载相关），PASS；2026-12-19 修复后为 84 断言 / 62 次调用）
 
 ### 2.1 真实视频直接输入：**不支持视频轨**（已实测）
 
@@ -106,7 +109,7 @@ ffprobe 3.060 s。矩阵随之从 191/439 增至 **195 调用 / 444 断言**。
 
 | 能力 | 证据 | 真实素材？ |
 |---|---|---|
-| Ogg CRC/页/包/verify/dump/tags/demux/mux（内存） | 143 tests（M9 后；M8 时 138）；oracle 29/29；矩阵 5 长度；M5 13+9 | 是的（真实录像音轨 Opus/Vorbis + 旧真实样本） |
+| Ogg CRC/页/包/verify/dump/tags/demux/mux（内存） | 143 tests（M9 后；M8 时 138）；oracle 29/29；矩阵 5 长度；M5 13 往返 + 10 负例 | 是的（真实录像音轨 Opus/Vorbis + 旧真实样本） |
 | Opus TOC（含 60 ms code-3 M=3） | 5 条 TOC 测试；M7 60 ms 文件；真实 10.67 s 60 ms 流 | 是（真实音轨） |
 | WAV 解析/规范写回 | 81 tests + wav_oracle 16/16、6/6、14/14；真实系统 WAV info | 是（Windows Media WAV） |
 | Opus-in-MP4 inspect/remux/to-ogg | 5 条 MP4 测试；矩阵 5 长度 + ffmpeg 生成 MP4；真实 10.67 s 音轨 remux→ffprobe→ffmpeg→to-ogg | 是（真实音轨编码） |
@@ -122,7 +125,9 @@ ffprobe 3.060 s。矩阵随之从 191/439 增至 **195 调用 / 444 断言**。
    没有视频轨支持、没有视频解封装、没有 AAC/Vorbis-in-MP4。M8 已实测并记录。
 2. **任意合法 Opus 的 `to-wav`**：hybrid / SILK / stereo 会被拒绝（`moonopus` 只支持
    CELT-only mono configs 28–31）。`remux`/`to-ogg` 不受限。M7 用合法 60 ms hybrid、
-   1 s stereo 文件实测拒绝。
+   1 s stereo 文件实测拒绝。**DTX/空帧（PLC）**同样不支持：`to-wav` 对载荷 ≤1 字节的
+   空帧/DTX 包以 exit 1 明确拒绝（`vendor/moonopus/README.md` 明示）；`remux` 只做包结构
+   校验（结构合法的零长 DTX 帧可转封装），`to-ogg` 原样拷贝不解码。
 3. **Vorbis 的逐样本保真与性能**：见 §2.3；`to-wav` 能产出正确帧数/容器，但样本对
    ffmpeg max 1273 / mean 51.7 LSB（真实音轨）；真实 3.77 s 耗时约 84–369 s（负载相关），长文件超时。
 4. **任意音频格式**：只接受 Ogg Opus、Ogg Vorbis（to-wav）、WAV（info）、Opus-in-MP4、
@@ -130,6 +135,17 @@ ffprobe 3.060 s。矩阵随之从 191/439 增至 **195 调用 / 444 断言**。
 5. **旧申报中的库/工程能力**（新代码未实现，详见 §4.3）：流式/增量 API、WAV 块保真、
    Vorbis setup gate、to-wav 预算、2 GiB 闸门、CI/覆盖率/benchmark/fuzz 等。
 6. **`chop`/`seek` 的采样级精度**：只有页精度；`info` 不认识带视频轨的 MP4。
+7. **`verify` 不是 codec 校验器（N2）**：`verify` 只做 Ogg 容器结构校验（CRC/序号/BOS/EOS/
+   continuation/未完成包/granule 警告/重同步），不解析 OpusHead/OpusTags、不按 RFC 6716
+   校验 Opus 包；`verify` OK 不等于 codec 合法。`to-ogg` 先调 `@ogg.verify_bytes` 做容器校验，
+   随后（2026-12-19 修复后）对重建的 OpusHead 与各音频包做 codec 校验；`remux` 逐包做完整
+   RFC 6716 结构校验；`to-wav` 由 `ogg/verify` 把关容器层后交解码器。
+8. **输入上限是 256 MiB 压缩输入、不是 PCM 预算**：除 `mux` 外 14 条业务子命令先整读输入
+   再检查 256×1024×1024=268,435,456 字节上限（超过 exit 2）；`mux` 不套用该上限；`to-wav`
+   输出 PCM/中间数组无预算；无 `MOONMUX_MAX_PCM_MB`/2 GiB 流式。
+9. **WAV `block_align` 非整除 / `WavFile.frames`（C14）**：继承 hound 的整数商
+   `block_align / channels`，不拒绝畸形 `fmt`，`frames` 公开字段不与 data 交叉校验；影响
+   限于 `info`/`sample_count()` 报告值，解码按 data 长度进行（见 M6 §5）。
 
 ### 4.3 旧申报书 vs 新代码：未移植项（不得说“全部申报项目都完成”）
 
@@ -140,10 +156,10 @@ ffprobe 3.060 s。矩阵随之从 191/439 增至 **195 调用 / 444 断言**。
 | 增量 `PageReader`、按大小攒页、页级补丁、granule 二分 `seek`、坏页重同步预算、链式流链接 API | ❌ 仅内存页解析/包读写；`seek` 为线性页查找 |
 | 流式 `WavWriter`、WAV 块保真逐字节往返 | ❌ 整文件规范写回，未知块丢弃；无流式 API |
 | Vorbis setup gate v3、内存/CPU 双预算、`MOONMUX_MAX_PCM_MB`、2 GiB 闸门、`extract --force`、旧退出码细节 | ❌ 未实现（例：旧链式 `remux` 为 exit 2，新为 exit 1） |
-| 484 tests、覆盖率、CI、benchmark、确定性变异 fuzz | ❌ 新库 143 tests + 独立 oracle + 矩阵 + 真实素材 + 边界/负例 + `verify_all` 回归；未移植这些工程体系 |
+| 484 tests、覆盖率、CI、benchmark、确定性变异 fuzz | ❌ 新库 143 tests（2026-12-18）+ 独立 oracle + 矩阵 + 真实素材 + 边界/负例 + `verify_all` 回归；未移植这些工程体系（2026-12-19 修复后最终测试数以 M9/日志为准） |
 | 包结构 `manifest/`、`examples/`、`.github/` | ❌ 新包为 `ogg`/`codec`/`wav`/`mp4`/`pipeline`/`cli`/`cmd/main` |
 
-**结论：15 条旧 CLI 命令全部实现，且在真实编码音频（含真实录像音轨、系统声音）上
+**结论：15 个旧业务子命令（另有 `version`/`help`）全部实现，且在真实编码音频（含真实录像音轨、系统声音）上
 实测通过；60 ms 验收特例已修复；但新重构不是旧申报书的逐项等价实现，并且不支持
 真实视频轨、任意 Opus 模式 to-wav、Vorbis 无损/高性能解码。** 这些限制已写入 README、
 docs/SCOPE.md、M7/M8 报告，不能对外称“每个功能对任意输入都正常”。
@@ -158,8 +174,8 @@ $moon = '<workspace>\.mooninstall\extracted\bin\moon.exe'
 & $moon fmt --check
 & $moon test --deny-warn --target native      # 143 tests（M9 后）
 & $moon build --deny-warn --target native cmd/main
-& 'D:\Miniconda\python.exe' tools\verify_acceptance.py   # 195 命令 / 444 断言
-& 'D:\Miniconda\python.exe' tools\verify_realworld.py     # 73 断言 / 60 命令（需本机真实素材）
+& 'D:\Miniconda\python.exe' tools\verify_acceptance.py   # 205 次调用 / 479 断言（2026-12-19 修复后；最终以 lead 日志为准）
+& 'D:\Miniconda\python.exe' tools\verify_realworld.py     # 84 断言 / 62 次调用（2026-12-19 修复后；需本机真实素材）
 ```
 
 `tools/verify_realworld.py` 使用的素材路径：`<real-video-dir>\`

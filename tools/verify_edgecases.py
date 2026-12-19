@@ -7,14 +7,23 @@
   * `tag` 的保序改写、大小写不敏感匹配、值含 `=`、重复键、删除、无改动、多流拒绝；
   * `cat` / `split` / `extract` 的多流、链式、整文件字节一致、越界、已存在目录；
   * `seek` / `chop` 的边界（0、末尾、越界、反向、多流/链式拒绝、全范围、尾页）；
-  * 截断/坏 CRC/随机字节/空文件对全部读/写命令的 fail-closed 行为（19 类输入）；
+  * 截断/坏 CRC/随机字节/空文件对全部读/写命令的 fail-closed 行为（8 类输入）；
   * `mux` 的坏 manifest / 缺失目录。
 
 与 `verify_acceptance.py` 一样是真实 CLI 进程测试；要求 exe 已构建。
-用法：D:\\Miniconda\\python.exe tools/verify_edgecases.py
+用法：D:\\Miniconda\\python.exe tools/verify_edgecases.py [--exe PATH]
+
+V7: 只读命令在 rc=0 时必须给出可用的 stdout（info/dump 为合法 JSON；
+seek 为带 offset/time_ms 的结果行；tags 为 stream 块），rc=1/2 时必须给出
+非空 stderr（或结构合理的 JSON 错误）。写/变换命令失败时必须 rc=1/2、
+不产生输出且 stderr 有错误说明。Ogg 有合法前缀时只读 info/dump/seek
+仍可 rc=0（旧版宽松行为），不算失败，但输出必须有效。
+
+V9: 结束前校验实际命令/断言数等于 EXPECTED_COMMANDS / EXPECTED_CHECKS。
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
@@ -31,6 +40,10 @@ import verify_acceptance as va  # noqa: E402
 MEDIA = ROOT / "testdata" / "media"
 WORK = ROOT / "_build" / "scratch" / "edgecases"
 LOG = ROOT / "verification" / "logs" / "edgecases.txt"
+
+# V9: exact executed command / assertion counts for this file.
+EXPECTED_COMMANDS = 304
+EXPECTED_CHECKS = 628
 
 lines: list[str] = []
 
@@ -54,6 +67,18 @@ def write_file(path: Path, data: bytes) -> None:
     path.write_bytes(data)
 
 
+def parse_json_object(text: str) -> dict | None:
+    """Return the parsed JSON object, or None if stdout is not valid JSON."""
+    s = text.strip()
+    if not s:
+        return None
+    try:
+        j = json.loads(s)
+    except Exception:
+        return None
+    return j if isinstance(j, dict) else None
+
+
 def tag_comments(exe: str, path: Path) -> list[str]:
     p = run([exe, "tags", str(path)])
     out = []
@@ -65,7 +90,10 @@ def tag_comments(exe: str, path: Path) -> list[str]:
 
 
 def main() -> int:
-    exe = next((str(p) for p in va.EXE_CANDIDATES if p.exists()), None)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--exe", default=None)
+    args = ap.parse_args()
+    exe = args.exe or next((str(p) for p in va.EXE_CANDIDATES if p.exists()), None)
     ffmpeg = va.find_tool("FFMPEG_PATH", "ffmpeg", va.FFMPEG_CANDIDATES)
     ffprobe = va.find_tool("FFPROBE_PATH", "ffprobe", va.FFPROBE_CANDIDATES)
     if not exe or not ffmpeg or not ffprobe:
@@ -241,13 +269,14 @@ def main() -> int:
     if c_both.exists():
         va.check(va.run([sys.executable, str(va.ORACLE), "--check", str(c_both)]).returncode == 0, "cat multi+chained oracle")
         va.check(len(va.oracle_report(c_both)["streams"]) == 4, "cat multi+chained stream count")
-    for label, args, out in [
-        ("cat missing input", ["cat", str(WORK / "nope.ogg"), str(c_multi)], WORK / "nope.ogg"),
-        ("cat invalid input", ["cat", str(WORK / "empty.txt"), str(WORK / "cat_bad.ogg")], WORK / "cat_bad.ogg"),
+    for label, args, out, want in [
+        ("cat missing input", ["cat", str(WORK / "nope.ogg"), str(WORK / "cat_missing.ogg")], WORK / "cat_missing.ogg", 2),
+        ("cat invalid input", ["cat", str(WORK / "empty.txt"), str(WORK / "cat_bad.ogg")], WORK / "cat_bad.ogg", 1),
     ]:
         p = run([exe, *args])
-        want = 2 if label == "cat missing input" else 1
-        va.check(p.returncode == want and not out.exists(), f"{label}: rc={p.returncode}")
+        va.check(p.returncode == want, f"{label}: rc={p.returncode} (want {want})")
+        va.check(not out.exists(), f"{label}: output was created despite failure ({out.name})")
+        va.check(bool(p.stderr.strip()), f"{label}: failed without an error message on stderr")
     sp_multi = WORK / "split_multi"
     p = run([exe, "split", str(multi), str(sp_multi)])
     va.check(p.returncode == 0 and (sp_multi / "part1.ogg").exists() and (sp_multi / "part1.ogg").read_bytes() == multi.read_bytes(), "split multi-stream should be one byte-identical part")
@@ -385,18 +414,43 @@ def main() -> int:
                 # Read-only views other than `verify` may be lenient: old and new
                 # `info`/`dump` both exited 0 on a truncated Ogg with a valid
                 # prefix (and printed a warning in the legacy tool). They must
-                # never crash or use a non-0/1/2 exit code.
+                # never crash or use a non-0/1/2 exit code.  When they do exit 0
+                # the output must be usable; when they exit 1/2 they must
+                # explain the failure on stderr (or as a JSON error object).
                 va.check(p.returncode in (0, 1, 2), f"{label} on {name}: exit={p.returncode}")
                 if p.returncode == 0:
-                    va.check(p.stdout.strip() != "", f"{label} on {name}: exit 0 with no output")
+                    if label in ("info", "dump"):
+                        j = parse_json_object(p.stdout)
+                        ok = j is not None and (
+                            isinstance(j.get("container"), str) if label == "info"
+                            else isinstance(j.get("pages"), list)
+                        )
+                        va.check(ok, f"{label} on {name}: exit 0 but stdout is not valid {label} --json output")
+                    elif label == "seek":
+                        ok = bool(re.search(r"(?m)^seek: .*offset=\d+ .*time_ms=\d+.*$", p.stdout))
+                        va.check(ok, f"{label} on {name}: exit 0 but stdout is not a seek result line")
+                    else:
+                        ok = "stream " in p.stdout
+                        va.check(ok, f"{label} on {name}: exit 0 but stdout has no stream block")
+                else:
+                    j = parse_json_object(p.stdout)
+                    explained = bool(p.stderr.strip()) or (
+                        j is not None and (j.get("ok") is False or "error" in j or "errors" in j)
+                    )
+                    json_ok = label not in ("info", "dump") or not p.stdout.strip() or j is not None
+                    va.check(explained and json_ok,
+                             f"{label} on {name}: exit {p.returncode} without stderr error / valid JSON")
             elif label == "verify":
                 # Strict validator: every malformed input must be rejected.
                 va.check(p.returncode == 1, f"verify on {name}: exit={p.returncode} (expected 1)")
+                j = parse_json_object(p.stdout)
+                va.check(j is not None and j.get("ok") is False and isinstance(j.get("errors"), int) and j["errors"] > 0,
+                         f"verify on {name}: --json does not report ok=false with errors>0")
             else:
                 # Transform/write commands must fail closed and leave no output.
                 va.check(p.returncode in (1, 2), f"{label} on {name}: exit={p.returncode} (expected 1/2)")
-                if out.exists():
-                    va.check(False, f"{label} on {name}: wrote output despite failure ({out})")
+                va.check(not out.exists(), f"{label} on {name}: wrote output despite failure ({out})")
+                va.check(bool(p.stderr.strip()), f"{label} on {name}: failed without an error message on stderr")
     # mux with bad/missing manifest.
     for label, mdir in [("mux missing dir", WORK / "no_dir"), ("mux missing manifest", WORK / "empty_dir")]:
         if mdir.name == "empty_dir":
@@ -411,12 +465,18 @@ def main() -> int:
     # demux into existing dir -> exit 2 (no partial writes).
     p = run([exe, "demux", str(f60), str(WORK)])
     va.check(p.returncode == 2, "demux existing dir should exit 2")
-    emit(f"  - {len(bad_files)} 类坏输入 × {len(read_cmds)} 条命令 = {len(bad_files)*len(read_cmds)} 次：verify 全部 exit 1；写/变换命令全部 exit 1/2 且无输出；只读 info/dump/seek/tags 不崩溃（Ogg 截断/坏首页与旧工具一样可读合法前缀，由 verify 给出严格失败）")
+    emit(f"  - {len(bad_files)} 类坏输入 × {len(read_cmds)} 条命令 = {len(bad_files)*len(read_cmds)} 次：verify 全部 exit 1 且 JSON 报 ok=false/errors>0；写/变换命令全部 exit 1/2、无输出且 stderr 有错误说明；只读 info/dump/seek/tags 不崩溃（Ogg 截断/坏首页与旧工具一样可读合法前缀时 rc=0 但 stdout 必须是有效 JSON/结果行，rc=1/2 时 stderr 非空，由 verify 给出严格失败）")
     emit("  - mux 缺失目录/缺失 manifest/坏 manifest、demux 已有目录：通过")
     emit("")
 
     elapsed = time.time() - started
     emit(f"边界/负例验证结束：断言 {va.checks} 条，命令调用 {va.commands} 次，耗时 {elapsed:.1f}s")
+    emit(f"COUNTS: commands={va.commands} assertions={va.checks} "
+         f"expected_commands={EXPECTED_COMMANDS} expected_assertions={EXPECTED_CHECKS}")
+    if va.commands != EXPECTED_COMMANDS:
+        va.failures.append(f"command count {va.commands} != expected {EXPECTED_COMMANDS}")
+    if va.checks != EXPECTED_CHECKS:
+        va.failures.append(f"assertion count {va.checks} != expected {EXPECTED_CHECKS}")
     if va.failures:
         emit(f"FAILURES ({len(va.failures)}):")
         for f in va.failures:

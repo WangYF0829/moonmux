@@ -40,6 +40,8 @@ fn run_verify(path : String, json : Bool) -> Int32 {
       fs = fs +
         "{\"severity\":" +
         jstr(sev) +
+        ",\"code\":" +
+        jstr(f.code) +
         ",\"message\":" +
         jstr(f.message) +
         "}"

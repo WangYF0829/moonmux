@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verification of the `demux` / `mux` CLI pair (M5).
 
-Round-trip matrix over the 9 oracle-valid Ogg fixtures:
+Round-trip matrix over the 13 oracle-valid Ogg fixtures (9 valid + 4 warning-only):
   demux <fixture> <dir>  ->  mux <dir> <remux.ogg>
   * both commands exit 0;
   * independent oracle accepts remux.ogg (--check exit 0) and our verify says ok;
@@ -10,8 +10,21 @@ Round-trip matrix over the 9 oracle-valid Ogg fixtures:
     when the page layout is repacked (cross_page_packet / empty_page);
   * report whether the remux is byte-identical to the original.
 
-Negative cases: invalid input, existing output paths, missing/corrupt manifest,
-unsafe packet file name, packet length mismatch, missing packet file.
+V6: m1 (demux of the source) and m2 (demux of the remux) both come from the same
+CLI, so they are additionally reconciled against the independent Python oracle
+(and the fixture generator's expected JSON):
+  * demux-manifest packet SHA-256 list (m1) == oracle report on the source;
+  * expected JSON packet SHA-256 list == oracle report on the source;
+  * re-demux manifest packet SHA-256 list (m2) == oracle report on the remux;
+  * oracle report packet SHA-256 list on the remux == that on the source.
+Packets larger than 64 bytes are therefore covered by SHA-256 on both sides.
+
+Negative cases (10): invalid input, existing output paths, missing/corrupt
+manifest, unsafe packet file name, packet length mismatch, missing packet file,
+bad argument counts.
+
+V9: the script fails if the executed command / assertion counts differ from
+EXPECTED_COMMANDS / EXPECTED_CHECKS below.
 
 Usage: D:\\Miniconda\\python.exe tools/verify_demux_mux.py [--exe PATH]
 Exit 0 iff everything passes.
@@ -19,6 +32,7 @@ Exit 0 iff everything passes.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -30,6 +44,10 @@ MANIFEST = ROOT / "testdata" / "ogg" / "fixtures.json"
 ORACLE = ROOT / "tools" / "oracle" / "ogg_oracle.py"
 DEFAULT_EXE = ROOT / "_build" / "native" / "debug" / "build" / "WangYF0829" / "moonmux" / "cmd" / "main" / "main.exe"
 WORK = ROOT / "_build" / "scratch" / "dmx_roundtrip"
+
+# V9: exact executed command / assertion counts for this file.
+EXPECTED_COMMANDS = 115
+EXPECTED_CHECKS = 1456
 
 # Fixtures where a byte-identical remux is expected (single stream, canonical
 # page boundaries / no junk).
@@ -45,9 +63,39 @@ BYTE_EQUAL_EXPECTED = {
 # dropped, junk bytes are dropped, granule anomalies on non-packet pages are
 # normalised. Semantics (packet bytes + per-packet granule) must still match.
 
+failures: list[str] = []
+checks = 0
+commands = 0
+
 
 def run(cmd: list[str]) -> subprocess.CompletedProcess:
+    global commands
+    commands += 1
     return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+
+def check(cond: bool, msg: str) -> bool:
+    global checks
+    checks += 1
+    if not cond:
+        failures.append(msg)
+    return cond
+
+
+def packet_shas(rep: dict) -> list[str]:
+    return [p["sha256"] for s in rep.get("streams", []) for p in s["packets"]]
+
+
+def oracle_report(path: Path) -> dict | None:
+    p = run([sys.executable, str(ORACLE), "--json", str(path)])
+    if p.returncode != 0:
+        failures.append(f"oracle --json failed on {path.name}: {p.stderr.strip()[:160]}")
+        return None
+    try:
+        return json.loads(p.stdout)
+    except Exception as e:
+        failures.append(f"oracle --json output not valid JSON for {path.name}: {e}")
+        return None
 
 
 def read_manifest(directory: Path) -> list[dict]:
@@ -92,7 +140,6 @@ def main() -> int:
     WORK.mkdir(parents=True)
     fixtures = json.loads(MANIFEST.read_text(encoding="utf-8"))["fixtures"]
     valid = [f for f in fixtures if f["expected_valid"]]
-    failures: list[str] = []
     for fx in valid:
         name = fx["name"]
         stem = Path(name).stem
@@ -101,51 +148,70 @@ def main() -> int:
         remux = WORK / stem / "remux.ogg"
         d2 = WORK / stem / "out2"
         p = run([str(exe), "demux", str(src), str(d1)])
-        if p.returncode != 0:
-            failures.append(f"{name}: demux exit {p.returncode}: {p.stderr.strip()}")
+        if not check(p.returncode == 0, f"{name}: demux exit {p.returncode}: {p.stderr.strip()}"):
             continue
         p = run([str(exe), "mux", str(d1), str(remux)])
-        if p.returncode != 0:
-            failures.append(f"{name}: mux exit {p.returncode}: {p.stderr.strip()}")
+        if not check(p.returncode == 0, f"{name}: mux exit {p.returncode}: {p.stderr.strip()}"):
             continue
         # Oracle + our own verify on the remux.
         o = run([sys.executable, str(ORACLE), "--check", str(remux)])
-        if o.returncode != 0:
-            failures.append(f"{name}: oracle rejects remux: {o.stdout.strip()} {o.stderr.strip()}")
+        check(o.returncode == 0, f"{name}: oracle rejects remux: {o.stdout.strip()} {o.stderr.strip()}")
         v = run([str(exe), "verify", str(remux), "--json"])
         try:
             vj = json.loads(v.stdout)
         except json.JSONDecodeError:
             vj = None
-        if v.returncode != 0 or not vj or not vj.get("ok"):
-            failures.append(f"{name}: verify on remux failed: {v.stdout.strip()} {v.stderr.strip()}")
+        check(v.returncode == 0 and bool(vj) and vj.get("ok") is True,
+              f"{name}: verify on remux failed: {v.stdout.strip()} {v.stderr.strip()}")
         # Re-demux and compare semantic packet content.
         p = run([str(exe), "demux", str(remux), str(d2)])
-        if p.returncode != 0:
-            failures.append(f"{name}: re-demux exit {p.returncode}: {p.stderr.strip()}")
+        if not check(p.returncode == 0, f"{name}: re-demux exit {p.returncode}: {p.stderr.strip()}"):
             continue
-        m1 = read_manifest(d1)
-        m2 = read_manifest(d2)
-        if [s["serial"] for s in m1] != [s["serial"] for s in m2]:
-            failures.append(f"{name}: serial list changed {[s['serial'] for s in m1]} -> {[s['serial'] for s in m2]}")
+        try:
+            m1 = read_manifest(d1)
+            m2 = read_manifest(d2)
+        except Exception as e:
+            check(False, f"{name}: manifest parse failed: {e}")
             continue
+        check([s["serial"] for s in m1] == [s["serial"] for s in m2],
+              f"{name}: serial list changed {[s['serial'] for s in m1]} -> {[s['serial'] for s in m2]}")
         flags_changed = 0
         for s1, s2 in zip(m1, m2):
-            if len(s1["packets"]) != len(s2["packets"]):
-                failures.append(f"{name}: stream {s1['serial']} packet count changed")
+            if not check(len(s1["packets"]) == len(s2["packets"]),
+                         f"{name}: stream {s1['serial']} packet count changed"):
                 continue
             for i, (a, b) in enumerate(zip(s1["packets"], s2["packets"])):
-                if a["data"] != b["data"]:
-                    failures.append(f"{name}: stream {s1['serial']} packet {i} bytes changed")
-                if a["absgp"] != b["absgp"]:
-                    failures.append(f"{name}: stream {s1['serial']} packet {i} absgp {a['absgp']} -> {b['absgp']}")
+                check(a["data"] == b["data"], f"{name}: stream {s1['serial']} packet {i} bytes changed")
+                check(a["absgp"] == b["absgp"],
+                      f"{name}: stream {s1['serial']} packet {i} absgp {a['absgp']} -> {b['absgp']}")
                 if a["end_page"] != b["end_page"]:
                     flags_changed += 1
         orig = src.read_bytes()
         new = remux.read_bytes()
         byte_equal = orig == new
-        if name in BYTE_EQUAL_EXPECTED and not byte_equal:
-            failures.append(f"{name}: remux not byte-identical (expected byte-identical)")
+        if name in BYTE_EQUAL_EXPECTED:
+            check(byte_equal, f"{name}: remux not byte-identical (expected byte-identical)")
+
+        # --- V6: independent oracle packet SHA-256 reconciliation ---
+        src_rep = oracle_report(src)
+        remux_rep = oracle_report(remux)
+        if src_rep is not None and remux_rep is not None:
+            src_shas = packet_shas(src_rep)
+            remux_shas = packet_shas(remux_rep)
+            m1_shas = [hashlib.sha256(p["data"]).hexdigest() for s in m1 for p in s["packets"]]
+            m2_shas = [hashlib.sha256(p["data"]).hexdigest() for s in m2 for p in s["packets"]]
+            exp = json.loads((ROOT / fx["expected_json"]).read_text(encoding="utf-8"))
+            exp_shas = packet_shas(exp)
+            check([s["serial"] for s in m1] == [s["serial"] for s in src_rep["streams"]],
+                  f"{name}: demux stream serials/order differ from oracle source")
+            check(m1_shas == src_shas,
+                  f"{name}: demux (m1) packet SHA-256 differs from independent oracle on the source fixture")
+            check(exp_shas == src_shas,
+                  f"{name}: generated expected-JSON packet SHA-256 differs from oracle report on the source")
+            check(remux_shas == src_shas,
+                  f"{name}: oracle packet SHA-256 changed by demux/mux round-trip")
+            check(m2_shas == remux_shas,
+                  f"{name}: re-demux (m2) packet SHA-256 differs from independent oracle on the remux")
         pages_o = len(json.loads((ROOT / fx["expected_json"]).read_text(encoding="utf-8"))["pages"])
         vj_orig = run([str(exe), "dump", str(remux), "--json"])
         try:
@@ -160,11 +226,11 @@ def main() -> int:
     # ---------------------------------------------------------------- negative
     def expect(name: str, args: list[str], code: int, output: Path | None = None) -> None:
         p = run([str(exe), *args])
-        if p.returncode != code:
-            failures.append(f"neg {name}: exit {p.returncode}, expected {code}: {p.stderr.strip()}")
-        elif output is not None and output.exists():
-            failures.append(f"neg {name}: output was created despite failure: {output}")
-        else:
+        ok_rc = check(p.returncode == code,
+                      f"neg {name}: exit {p.returncode}, expected {code}: {p.stderr.strip()}")
+        ok_out = check(output is None or not output.exists(),
+                       f"neg {name}: output was created despite failure: {output}")
+        if ok_rc and ok_out:
             print(f"PASS neg {name:<34} exit={p.returncode}")
 
     n = WORK / "negative"
@@ -180,7 +246,7 @@ def main() -> int:
     out_exists.write_bytes(b"x")
     d_ok = n / "vorbis"
     p = run([str(exe), "demux", str(ROOT / "testdata/ogg/vorbis_sample.ogg"), str(d_ok)])
-    assert p.returncode == 0, p.stderr
+    check(p.returncode == 0, f"setup demux for negative cases failed: {p.stderr.strip()}")
     expect("mux output exists", ["mux", str(d_ok), str(out_exists)], 2)
     # 4. missing manifest
     empty_dir = n / "empty_dir"
@@ -216,13 +282,19 @@ def main() -> int:
     expect("demux one arg", ["demux", str(ROOT / "testdata/ogg/vorbis_sample.ogg")], 2)
     expect("mux three args", ["mux", "a", "b", "c"], 2)
 
+    print(f"\nCOUNTS: commands={commands} assertions={checks} "
+          f"expected_commands={EXPECTED_COMMANDS} expected_assertions={EXPECTED_CHECKS}")
+    if commands != EXPECTED_COMMANDS:
+        failures.append(f"command count {commands} != expected {EXPECTED_COMMANDS}")
+    if checks != EXPECTED_CHECKS:
+        failures.append(f"assertion count {checks} != expected {EXPECTED_CHECKS}")
     if failures:
         print("\nFAILURES:")
         for f in failures:
             print("  -", f)
         print(f"\nRESULT: FAIL ({len(failures)} problem(s))")
         return 1
-    print(f"\nRESULT: PASS ({len(valid)} round-trips + 9 negative cases)")
+    print(f"\nRESULT: PASS ({len(valid)} round-trips + 10 negative cases; {checks} assertions, {commands} commands)")
     return 0
 
 

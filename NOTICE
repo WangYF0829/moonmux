@@ -24,7 +24,8 @@ CLI 与测试使用 `moonbitlang/x`（Apache-2.0）做文件 I/O。
       见 `vendor/moonopus/` 与 `vendor/README.md`。
 
   LL728/moonvorbis  0.1.4   Apache-2.0
-      未修改，来自 mooncakes；仅用于 Vorbis 解码。
+      以 vendored 副本放在 `vendor/moonvorbis/`（含 BitReader 边界、截断
+      输入与 granule 校验补丁）；仅用于 Vorbis 解码。见 `vendor/README.md`。
 
 容器包（`ogg/`、`codec/`、`wav/`、`mp4/`）没有任何第三方依赖。
 `ffmpeg`/`ffprobe` 仅作测试 oracle，不随项目分发。

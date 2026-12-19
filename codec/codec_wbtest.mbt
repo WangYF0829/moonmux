@@ -3,9 +3,7 @@
 
 ///|
 fn wbtest_opus_packets() -> Array[@ogg.Packet] raise {
-  let data = @fs.read_file_to_bytes(
-    "../moonmux_backup/testdata/opus_sample.opus",
-  )
+  let data = @fs.read_file_to_bytes("testdata/ogg/opus_sample.opus")
   let pages = match @ogg.parse_pages(data.exact_view()) {
     Ok(v) => v
     Err(e) => abort("parse opus_sample: " + e.describe())
@@ -18,9 +16,7 @@ fn wbtest_opus_packets() -> Array[@ogg.Packet] raise {
 
 ///|
 fn wbtest_vorbis_packets() -> Array[@ogg.Packet] raise {
-  let data = @fs.read_file_to_bytes(
-    "../moonmux_backup/testdata/vorbis_sample.ogg",
-  )
+  let data = @fs.read_file_to_bytes("testdata/ogg/vorbis_sample.ogg")
   let pages = match @ogg.parse_pages(data.exact_view()) {
     Ok(v) => v
     Err(e) => abort("parse vorbis_sample: " + e.describe())
@@ -287,6 +283,7 @@ test "comment lists: encode/parse round trip and invalid inputs" {
   let list : CommentList = {
     vendor: "moonmux test",
     comments: ["TITLE=hello", "ARTIST=张三", "EMPTY="],
+    trailing: b"",
   }
   let opus = match encode_opus_tags(list) {
     Ok(b) => b
@@ -313,7 +310,11 @@ test "comment lists: encode/parse round trip and invalid inputs" {
     Err(e) => abort(e.describe())
   }
   // Invalid user comment (no '=') is rejected on encode.
-  let bad : CommentList = { vendor: "v", comments: ["NOEQUALS"], }
+  let bad : CommentList = {
+    vendor: "v",
+    comments: ["NOEQUALS"],
+    trailing: b"",
+  }
   match encode_opus_tags(bad) {
     Err(InvalidData(_)) => ()
     _ => abort("comment without '=' must be rejected")

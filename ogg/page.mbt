@@ -143,7 +143,11 @@ fn page_segments_bytes(segments : Array[Int32]) -> Bytes {
 ///
 /// Fails with `InvalidData` if the segment table is longer than 255 entries,
 /// any segment is outside 0..255, or the segment sizes do not sum to the
-/// payload length. This is the "checked" serialization entry point.
+/// payload length. `header_type` must be a complete Int32 in 0..255 carrying
+/// only the RFC 3533 bits 0x01 (continued), 0x02 (BOS) and 0x04 (EOS); any
+/// other value (including 0x100, 0x101, -256, ...) is rejected with
+/// `InvalidFlags` rather than being truncated by a byte conversion. This is
+/// the "checked" serialization entry point.
 pub fn encode_page(page : Page) -> Result[Bytes, OggError] {
   let segments = page.segments
   let nseg = segments.length()
@@ -172,7 +176,9 @@ pub fn encode_page(page : Page) -> Result[Bytes, OggError] {
       ),
     )
   }
-  if (page.header_type & 0xF8) != 0 {
+  if page.header_type < 0 ||
+    page.header_type > 0xFF ||
+    (page.header_type & 0xF8) != 0 {
     return Err(InvalidFlags(page.header_type))
   }
   let zero_header = page_header_bytes(
@@ -223,10 +229,15 @@ pub fn encode_pages(pages : Array[Page]) -> Result[Bytes, OggError] {
 ///
 /// Checks: capture pattern, version == 0, reserved flag bits == 0, segment
 /// table/payload truncation, and (when `verify_crc` is true) the stored CRC.
+/// `allow_reserved_flags` is an internal verification hook: when true the
+/// page is parsed even if reserved flag bits are set, so `verify_bytes` can
+/// report `reserved_flag_bits` and still inspect the page's stream/sequence
+/// state (mirroring the independent oracle). All other checks are unchanged.
 pub fn parse_page_at(
   data : BytesView,
   offset : Int32,
   verify_crc~ : Bool = true,
+  allow_reserved_flags~ : Bool = false,
 ) -> Result[(Page, Int32), OggError] {
   let n = data.length()
   if offset < 0 || offset > n {
@@ -246,7 +257,7 @@ pub fn parse_page_at(
     return Err(InvalidVersion(version))
   }
   let header_type = data[offset + 5].to_int()
-  if (header_type & 0xF8) != 0 {
+  if !allow_reserved_flags && (header_type & 0xF8) != 0 {
     return Err(InvalidFlags(header_type))
   }
   let granule_position = read_i64_le(data, offset + 6)
@@ -272,7 +283,10 @@ pub fn parse_page_at(
   }
   let total = HEADER_SIZE + nseg + payload_len
   if verify_crc {
-    let actual = crc32_page_range(data, offset, offset + total)
+    let actual = match crc32_page_range_checked(data, offset, offset + total) {
+      Ok(crc) => crc
+      Err(e) => return Err(e)
+    }
     if actual != checksum {
       return Err(CrcMismatch(checksum, actual))
     }

@@ -4,18 +4,23 @@ ffprobe: ..\ffmpeg\bin\ffprobe.exe
 
 == A. Ogg Opus (60 ms, 500 ms, 1 s, 3 s, 6 s): all read/remux/decode commands ==
   - opus_60ms_celt_mono.ogg: expected 60 ms / 2880 frames / 2 audio packets; oracle pages=3 packets=4
+      PCM vs MP4 reference: frames=5448/5448 ch=1 max_diff=0 mean_diff=0.000
       PCM vs ffmpeg: frames=2880 ch=1 max_diff=2 mean_diff=0.596
     PASS
   - opus_500ms_celt_mono.ogg: expected 500 ms / 24000 frames / 9 audio packets; oracle pages=3 packets=11
+      PCM vs MP4 reference: frames=25608/25608 ch=1 max_diff=0 mean_diff=0.000
       PCM vs ffmpeg: frames=24000 ch=1 max_diff=2 mean_diff=0.583
     PASS
   - opus_1s_20ms_mono.ogg: expected 1000 ms / 48000 frames / 51 audio packets; oracle pages=4 packets=53
+      PCM vs MP4 reference: frames=48648/48648 ch=1 max_diff=0 mean_diff=0.000
       PCM vs ffmpeg: frames=48000 ch=1 max_diff=3 mean_diff=0.582
     PASS
   - opus_3s_celt_mono.ogg: expected 3000 ms / 144000 frames / 51 audio packets; oracle pages=5 packets=53
+      PCM vs MP4 reference: frames=146568/146568 ch=1 max_diff=0 mean_diff=0.000
       PCM vs ffmpeg: frames=144000 ch=1 max_diff=2 mean_diff=0.580
     PASS
   - opus_sample.opus: expected 6000 ms / 288000 frames / 301 audio packets; oracle pages=9 packets=303
+      PCM vs MP4 reference: frames=288648/288648 ch=1 max_diff=0 mean_diff=0.000
       PCM vs ffmpeg: frames=288000 ch=1 max_diff=2 mean_diff=0.608
     PASS
 
@@ -41,6 +46,7 @@ ffprobe: ..\ffmpeg\bin\ffprobe.exe
 == E. negative cases and honest decoder limits ==
   - unsupported Opus modes/stereo rejected with explicit messages; invalid edits rejected
 
-Commands executed: 195; assertions: 444
+Commands executed: 205; assertions: 479
+COUNTS: commands=205 assertions=479 expected_commands=205 expected_assertions=479
 
 RESULT: PASS (acceptance scenario + all implemented CLI commands, real multi-length media)

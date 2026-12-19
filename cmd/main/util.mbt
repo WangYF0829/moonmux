@@ -8,7 +8,7 @@ const MAX_INPUT_BYTES : Int32 = 256 * 1024 * 1024
 /// Read the whole input file, or exit(2) with a diagnostic on I/O error or if
 /// it exceeds the documented 256 MiB input cap.
 fn read_input_or_exit(path : String) -> Bytes {
-  let data = @fs.read_file_to_bytes(path) catch {
+  let data = @fs.read_file_to_bytes(win_path(path)) catch {
     IOError(msg) => {
       eprintln("moonmux: cannot read '" + path + "': " + msg)
       @env.exit(2)
@@ -97,6 +97,19 @@ fn bytes_to_hex(bytes : Bytes) -> String {
     i = i + 1
   }
   s
+}
+
+///|
+/// Lower-case SHA-256 hex digest of a byte buffer.
+fn sha256_hex(bytes : Bytes) -> String {
+  let digest = @crypto.sha256(bytes)
+  let buf = Buffer(capacity=digest.length())
+  let mut i = 0
+  while i < digest.length() {
+    buf.write_byte(digest[i])
+    i = i + 1
+  }
+  bytes_to_hex(buf.to_bytes())
 }
 
 ///|

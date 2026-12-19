@@ -102,10 +102,32 @@ pub fn crc32_bitwise(data : BytesView) -> UInt32 {
 }
 
 ///|
-/// CRC of the byte range `[start, end)` with the page CRC field (relative
-/// offsets 22..25) treated as zero. Used to validate a page in place without
-/// copying it. The caller guarantees `0 <= start <= end <= data.length()`.
-pub fn crc32_page_range(data : BytesView, start : Int32, end : Int32) -> UInt32 {
+/// Checked CRC of the byte range `[start, end)` with the page CRC field
+/// (relative offsets 22..25) treated as zero. Used to validate a page in
+/// place without copying it.
+///
+/// Returns `Err(InvalidData(...))` when `start < 0`, `start > end`, or
+/// `end > data.length()`; an empty range (`start == end`) is valid and has
+/// CRC 0.
+pub fn crc32_page_range_checked(
+  data : BytesView,
+  start : Int32,
+  end : Int32,
+) -> Result[UInt32, OggError] {
+  let n = data.length()
+  if start < 0 || start > end || end > n {
+    return Err(
+      InvalidData(
+        "invalid CRC range [" +
+        start.to_string() +
+        ", " +
+        end.to_string() +
+        ") for a buffer of " +
+        n.to_string() +
+        " byte(s)",
+      ),
+    )
+  }
   let mut crc : UInt32 = 0U
   let mut i = start
   while i < end {
@@ -119,5 +141,22 @@ pub fn crc32_page_range(data : BytesView, start : Int32, end : Int32) -> UInt32 
     crc = (crc << 8) ^ crc_lookup[idx]
     i = i + 1
   }
-  crc
+  Ok(crc)
+}
+
+///|
+/// CRC of the byte range `[start, end)` with the page CRC field (relative
+/// offsets 22..25) treated as zero.
+///
+/// Compatibility wrapper around `crc32_page_range_checked`: valid ranges
+/// return the CRC (an empty range is a valid 0-length CRC of 0). Invalid
+/// ranges (`start < 0`, `start > end`, `end > data.length()`) are rejected
+/// explicitly by aborting with a diagnostic instead of silently returning 0
+/// or indexing out of bounds; callers that parse untrusted data should use
+/// `crc32_page_range_checked` and propagate its `OggError`.
+pub fn crc32_page_range(data : BytesView, start : Int32, end : Int32) -> UInt32 {
+  match crc32_page_range_checked(data, start, end) {
+    Ok(crc) => crc
+    Err(e) => abort("crc32_page_range: " + e.describe())
+  }
 }

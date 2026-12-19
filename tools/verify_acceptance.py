@@ -12,6 +12,20 @@ External checks: ffprobe / ffmpeg (portable install next to the workspace,
 or FFMPEG_PATH / FFPROBE_PATH), the independent Ogg oracle, and our own
 wav reader. Results are deterministic text; exit 0 iff everything passes.
 
+V8: remuxed MP4s are decoded with ffmpeg and checked against ffmpeg's own
+`-c:a copy -f mp4` reference for the same source.  This matters for Opus-in-MP4:
+ffmpeg leaves the container padding in the decoded PCM (60 ms -> 5448 frames,
+not the 2880 Ogg content frames; ffmpeg's own m4a decodes to 5448 too, see M7),
+so the assertion is decoder-for-decoder (same frame count + PCM), never
+"decoded frames == Ogg content frames".
+
+V9: the suite fails if the executed command / assertion counts differ from
+EXPECTED_COMMANDS / EXPECTED_CHECKS below, so coverage shrinkage is not silent.
+
+V10 note: `wav_oracle.py --check`'s fuzz 6/6 runs on the Python oracle parser;
+the MoonBit WAV parser has separate no-panic tests (64 deterministic random
+buffers + all-byte mutations in wav/wav_errors_test.mbt).
+
 Usage: D:\\Miniconda\\python.exe tools/verify_acceptance.py [--exe PATH]
 """
 from __future__ import annotations
@@ -58,6 +72,11 @@ EXE_CANDIDATES = [
     ROOT / "_build" / "native" / "debug" / "build" / "cmd" / "main" / "main.exe",
 ]
 WORK = ROOT / "_build" / "scratch" / "acceptance_matrix"
+
+# V9: exact executed command / assertion counts for this file.  Update these
+# together with any assertion that is added/removed; `main` fails otherwise.
+EXPECTED_COMMANDS = 205
+EXPECTED_CHECKS = 479
 
 failures: list[str] = []
 checks = 0
@@ -191,6 +210,34 @@ def wav_compare_with_ffmpeg(ffmpeg: str, src: Path, ours: Path, max_diff: int, m
               + (f" (ffmpeg emits {n2} frames)" if n1 != n2 else ""))
 
 
+def ffmpeg_m4a_reference(ffmpeg: str, src: Path, dst: Path) -> bool:
+    """Make an independent MP4 reference with ffmpeg's own muxer (packet copy)."""
+    p = run([ffmpeg, "-v", "error", "-nostdin", "-y", "-i", str(src),
+             "-map", "0:a:0", "-c:a", "copy", "-f", "mp4", str(dst)])
+    return p.returncode == 0 and dst.exists()
+
+
+def pcm_compare(ours: Path, ref: Path, max_diff: int, mean_limit: float, tag: str) -> tuple[int, int, float, float]:
+    """Compare two decoded 16-bit WAVs and assert same header, frame count, PCM."""
+    n1, c1, sw1, r1, d1 = read_wav(ours)
+    n2, c2, sw2, r2, d2 = read_wav(ref)
+    check(n1 == n2, f"{tag}: frame count {n1} != reference {n2}")
+    check(c1 == c2 and sw1 == sw2 == 2 and r1 == r2,
+          f"{tag}: WAV header mismatch ours=({n1},{c1},{sw1},{r1}) ref=({n2},{c2},{sw2},{r2})")
+    if c1 != c2 or sw1 != sw2 or sw1 != 2 or r1 != r2:
+        return n1, n2, -1.0, -1.0
+    m = min(n1, n2)
+    a = struct.unpack("<%dh" % (m * c1), d1[: m * c1 * 2])
+    b = struct.unpack("<%dh" % (m * c2), d2[: m * c2 * 2])
+    diffs = [abs(x - y) for x, y in zip(a, b)]
+    mx = float(max(diffs)) if diffs else 0.0
+    mean = (sum(diffs) / len(diffs)) if diffs else 0.0
+    check(mx <= max_diff and mean <= mean_limit,
+          f"{tag}: PCM differs from reference: max={mx:g} mean={mean:.3f} (limits {max_diff}/{mean_limit})")
+    print(f"      PCM vs MP4 reference: frames={n1}/{n2} ch={c1} max_diff={mx:g} mean_diff={mean:.3f}")
+    return n1, n2, mx, mean
+
+
 def main() -> int:
     global checks
     ap = argparse.ArgumentParser()
@@ -281,11 +328,29 @@ def main() -> int:
                 st = pj["streams"][0]
                 check(st["codec_name"] == "opus" and int(st["channels"]) == 1 and int(st["sample_rate"]) == 48000, f"{tag}: ffprobe stream mismatch")
                 check(st.get("nb_frames") == str(audio_packets), f"{tag}: ffprobe nb_frames={st.get('nb_frames')} != {audio_packets}")
-            if ffmpeg_decode(ffmpeg, m4a, case / "m4a_dec.wav"):
-                n, c, sw, rate, _ = read_wav(case / "m4a_dec.wav")
+            m4a_dec = case / "m4a_dec.wav"
+            if ffmpeg_decode(ffmpeg, m4a, m4a_dec):
+                n, c, sw, rate, _ = read_wav(m4a_dec)
                 check(n > 0, f"{tag}: ffmpeg decode of MP4 produced zero frames")
+                check(c == 1 and sw == 2 and rate == 48000,
+                      f"{tag}: ffmpeg MP4 decode header {c}ch/{sw * 8}bit/{rate}Hz")
+                # V8 / M7: compare with ffmpeg's own copy-remuxed MP4, not with
+                # the Ogg content frame count (padding is left in by ffmpeg:
+                # 60 ms -> 5448 decoded frames for both muxers).
+                ref_m4a = case / "ffref.m4a"
+                ref_dec = case / "ffref_dec.wav"
+                if check(ffmpeg_m4a_reference(ffmpeg, src, ref_m4a)
+                         and ffmpeg_decode(ffmpeg, ref_m4a, ref_dec),
+                         f"{tag}: ffmpeg MP4 reference (copy remux + decode) failed"):
+                    rn, rc_, rsw, rrate, _ = read_wav(ref_dec)
+                    check(n == rn,
+                          f"{tag}: ffmpeg decoded our MP4 to {n} frames vs its own MP4 reference {rn} "
+                          f"(M7 Opus-in-MP4 padding; Ogg content={frames})")
+                    check(n >= frames and rn >= frames,
+                          f"{tag}: ffmpeg MP4 decode {n}/{rn} frames truncated below content {frames}")
+                    pcm_compare(m4a_dec, ref_dec, 4, 1.0, f"{tag} MP4 vs ffmpeg MP4 reference")
             else:
-                failures.append(f"{tag}: ffmpeg cannot decode remuxed MP4")
+                check(False, f"{tag}: ffmpeg cannot decode remuxed MP4")
             back = case / "back.ogg"
             p = run([exe, "to-ogg", str(m4a), str(back)])
             check(p.returncode == 0, f"{tag}: to-ogg failed: {p.stderr[:160]}")
@@ -534,6 +599,12 @@ def main() -> int:
 
     # ---------------------------------------------------------------- summary
     print(f"\nCommands executed: {commands}; assertions: {checks}")
+    print(f"COUNTS: commands={commands} assertions={checks} "
+          f"expected_commands={EXPECTED_COMMANDS} expected_assertions={EXPECTED_CHECKS}")
+    if commands != EXPECTED_COMMANDS:
+        failures.append(f"command count {commands} != expected {EXPECTED_COMMANDS}")
+    if checks != EXPECTED_CHECKS:
+        failures.append(f"assertion count {checks} != expected {EXPECTED_CHECKS}")
     if failures:
         print("\nFAILURES:")
         for f in failures:

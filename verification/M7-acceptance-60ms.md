@@ -8,6 +8,9 @@
 > · 完整矩阵日志：`verification/logs/acceptance-matrix.txt`
 > · 真实素材补充验证（M8）：`verification/M8-real-world-audit.md`、`verification/logs/realworld-audit.txt`
 > · 产物：`_build/scratch/acceptance_matrix/<fixture>.d/`（临时，未入库）
+> · 2026-12-19 更新：本文件为 M7（2026-12-17）的历史验证记录；审查修复后的最终测试计数、
+>   新增负例与全量回归以 M9 更新/最终日志为准。本文档已按审查修正 verify 边界、DTX/PLC、
+>   256 MiB 上限与 fixture 自包含等口径。
 
 ## 1. 背景：旧项目终审失败与用户新要求
 
@@ -73,7 +76,7 @@ exit=1
 | `cli/cli.mbt` | 15 命令的解析、usage、`--help`、参数错误约定 |
 | `vendor/moonopus/`, `moon.work` | 打补丁的纯 MoonBit Opus 解码器（Apache-2.0） |
 | `testdata/media/` | 真实多长度 fixture（ffmpeg/libopus/libvorbis 生成），见 §3 |
-| `tools/verify_acceptance.py` | 全量矩阵（195 次命令调用 / 444 断言） |
+| `tools/verify_acceptance.py` | 全量矩阵（M7 时 195 次命令调用 / 444 断言；2026-12-19 修复后 205 次调用 / 479 断言，见 M9 §8） |
 
 ## 3. 真实素材（`testdata/media/`，全部入库）
 
@@ -122,7 +125,8 @@ MP4 转封装与 WAV 转换均产出非空、时长 0.060 s、可被 ffmpeg/ffpr
 ## 5. 全量矩阵（真实多长度素材 × 全部实现命令）
 
 `tools/verify_acceptance.py`（日志 `verification/logs/acceptance-matrix.txt`）：
-**195 次命令调用 / 444 条断言，全部 PASS**。（M8 真实素材复跑时发现 `chop` 在丢弃
+**195 次命令调用 / 444 条断言，全部 PASS**（M7 时；2026-12-19 修复后为 **205 次调用 / 479
+断言**）。（M8 真实素材复跑时发现 `chop` 在丢弃
 `a` 之前的音频页后仍沿用原页序号，导致 `verify` 报 sequence gap；已改为连续重排页序号，
 并新增 `chop3s_late`（3 s 文件 2000–4000 ms）回归用例；详见 M8 报告。）分节：
 
@@ -190,7 +194,8 @@ MP4 转封装与 WAV 转换均产出非空、时长 0.060 s、可被 ffmpeg/ffpr
 
 - `moon check --deny-warn --target native`：通过。
 - `moon fmt --check`：通过。
-- `moon test --deny-warn --target native`：**143 tests, 143 passed, 0 failed**（M9 后）：
+- `moon test --deny-warn --target native`：**143 tests, 143 passed, 0 failed**（2026-12-18 M9 后；
+  2026-12-19 修复新增测试后的最终总数以 M9 更新/最终日志为准）：
   - 原有 120：ogg 26、codec 7、wav 81、cli 6；
   - M7 新增 18：Opus TOC 5；MP4 4（60 ms/3 s 往返、ffmpeg MP4、拒绝负例/inspect 字段）；
     pipeline 4（60 ms 16/24-bit、500 ms/3 s、Vorbis、拒绝边界）；CLI 解析 5
@@ -199,11 +204,12 @@ MP4 转封装与 WAV 转换均产出非空、时长 0.060 s、可被 ffmpeg/ffpr
     （15 命令 help/usage、新命令拒绝 `--json`/未知选项）。
 - 旧 oracle 复跑（更新 exe 路径后）：
   - `tools/verify_ogg_cli.py`：**PASS 29 fixtures**（verify 分类 + page/packet 差分）；
-  - `tools/verify_demux_mux.py`：**PASS 13 round-trips + 9 negative cases**；
-  - WAV oracle 结果沿用 M6（fixtures 16/16、fuzz 6/6、roundtrip 14/14；本轮未改 WAV 代码）。
-- 矩阵：**195 commands / 444 assertions PASS**。
+  - `tools/verify_demux_mux.py`：**PASS 13 round-trips + 9 negative cases**（M7 时；2026-12-19
+    后为 13 往返 + 10 负例、115 调用/1456 断言）；
+- WAV oracle 结果沿用 M6（fixtures 16/16、fuzz 6/6、roundtrip 14/14；M7 时未改 WAV 代码；2026-12-19 修复 C11/C14 时已改 WAV，见 M6/M9 §8）。
+- 矩阵：**195 commands / 444 assertions PASS**（M7 时；2026-12-19 修复后 205/479）。
 
-## 7. 全 15 申报命令状态
+## 7. 全 15 个业务子命令状态（另有 `version`/`help`）
 
 | 命令 | 新重构 | 验证 |
 |---|---|---|
@@ -211,7 +217,7 @@ MP4 转封装与 WAV 转换均产出非空、时长 0.060 s、可被 ffmpeg/ffpr
 | `verify` | ✅ | 矩阵 + oracle |
 | `dump` | ✅ | 矩阵逐页比对 |
 | `tags` | ✅ | 矩阵 A/B |
-| `demux` | ✅ | 矩阵 + M5（13+9） |
+| `demux` | ✅ | 矩阵 + M5（13 往返 + 10 负例，115 调用/1456 断言） |
 | `mux` | ✅ | 矩阵 + M5 |
 | `remux` | ✅ Ogg Opus→MP4 | 矩阵 A（5 长度，ffprobe/ffmpeg 对账） |
 | `to-ogg` | ✅ MP4 Opus→Ogg | 矩阵 A/C（packet sha 对账） |
@@ -230,32 +236,46 @@ MP4 转封装与 WAV 转换均产出非空、时长 0.060 s、可被 ffmpeg/ffpr
    本轮用 60 ms hybrid 与 1 s stereo 两个真实合法文件实测拒绝）。`remux`/`to-ogg`
    是包拷贝，不受此限。这是解码器覆盖限制，不是 TOC/容器错误；旧 pipeline 使用
    同一 moonopus，也没有覆盖。
+   另：`moonopus@0.2.2` **不支持 Opus DTX/空帧（PLC）**（`vendor/moonopus/README.md` 明示）；
+   `to-wav` 对载荷 ≤1 字节的空帧/DTX 包以 exit 1 明确拒绝（不输出静音、不做 PLC 隐藏）。
+   `remux` 只做 RFC 6716 结构校验（结构合法的零长 DTX 帧仍可转封装），`to-ogg` 原样拷贝、
+   不解码。Vorbis 空音频包/截断的 setup/comment 头也已由 `pipeline/to_wav.mbt` 预检拒绝
+   （2026-12-19 修复 A2；vendored `moonvorbis` 的 BitReader 另加边界检查）。
 2. **Vorbis 解码保真度与性能**：见 §5B 与 M8。帧数遵循 granule、容器正确，但与
    ffmpeg 在旧 `vorbis_sample.ogg` 首/尾块有差异（且 ffmpeg 输出帧数不同——它裁掉
    128 帧）；真实 3.77 s 音轨与 ffmpeg 帧数一致（166400）但 max 1273 / mean 51.7 LSB。
-   未修 moonvorbis（未改第三方源码）。**性能**：真实 3.77 s stereo `to-wav` 约 84–369 s（负载相关），
+   2026-12-19 修复 A2 时把 `moonvorbis@0.1.4` 以 vendored 副本放入 `vendor/moonvorbis/`
+   （仅 BitReader 边界检查 + 空包/截断头预检；解码算法未改，样本差异不变）。**性能**：真实 3.77 s stereo `to-wav` 约 84–369 s（负载相关），
    24.17 s stereo 超过 5 分钟后被终止；长 Vorbis 转 WAV 不具备工程可用性能。
 3. **MP4**：仅单轨 Opus-in-MP4；不支持视频/AAC/fMP4/任意 MP4 编辑；`to-ogg` 不
    保留注释（MP4 无对应通用字段，写最小 OpusTags）；`remux` 仅单流、非链式 Ogg Opus。
    真实 H.264+AAC 视频直接输入 `info`/`to-ogg` 会在解析阶段 exit 1 并报
    “track is not an audio track (handler=vide)”；audio-only AAC MP4 的 `info` 可显示
-   `codec=mp4a`，`to-ogg` 拒绝。无 MP4 负例 fuzz 语料（仅做了结构越界/截断的代码路径
-   审查与测试中的非 MP4 输入）。
+   `codec=mp4a`，`to-ogg` 拒绝。MP4 负例：M9 增全前缀/全字节确定性变异（只要求不 panic）
+   与严格结构负例；2026-12-19 修复 A1/B10/N1 后另补顶层 32 B 溢出、entries 回绕、
+   `pos+size` 回绕、多 `stsd`/乱序 `stsc`/重复关键 box 等定向负例（无随机 fuzz 语料）。
 4. **`chop`** 页精度而非采样精度：3 s→1000..2000 ms 实得 0–2.034 s；Opus 输出清
    pre-skip 以归零时间轴（头页保留，packet 有效载荷不变，页序号连续重排）；Vorbis 同理
    按 granule 重定基。无编码，故无法做到精确毫秒截取。真实 10.67 s 文件 2000..4000 ms
    实测输出 3.060 s。
 5. **`seek`** 是页/granule 查找，不是 `PacketReader::seek_absgp` 的逐包移植；合成
    无 codec 头的 Ogg fixture 以 granule 当毫秒回退。
-6. 整文件读入内存（无 2 GiB 流式）；Vorbis setup 校验未实现；wasm/js 未声明；
+6. 整文件读入内存（除 `mux` 外 14 条业务子命令另有 256 MiB 压缩输入硬上限，先整读再检查，
+   超过 exit 2；`mux` 不套用该上限；256 MiB 非 PCM 预算）；无 2 GiB 流式；Vorbis setup
+   gate v3 未实现；wasm/js 未声明；
    旧库的 bug 兼容消息未逐一复刻。
-7. `../moonmux_backup` 仅用于本轮复现旧故障与对照；新实现不依赖它（MP4 布局按
+7. `../moonmux_backup` 仅用于本轮复现旧故障与对照；**新实现与入库测试不依赖它**
+   （C16 修复后 `codec/codec_wbtest.mbt` 的 fixture 改读仓库内 `testdata/ogg/`；MP4 布局按
    ISO 14496-12/Opus dOps 写，并以 ffmpeg 生成的 MP4 交叉验证）。
 8. **旧申报中未移植到新代码的能力**（详见 M8 报告 §4）：独立 `manifest/` 公共模块、
    增量 `PageReader`/页级补丁/granule 二分 seek/坏页重同步预算、流式 `WavWriter` 与
    WAV 块保真往返、Vorbis setup gate v3、`to-wav` 内存/CPU 预算、`MOONMUX_MAX_PCM_MB`、
    2 GiB 闸门、`extract --force` 语义、旧退出码细节、484 tests/CI/覆盖率/benchmark/fuzz。
-   因此只能声称“15 条旧 CLI 命令已实现并实测”，不能声称旧申报的全部库/工程能力已完成。
+   因此只能声称“15 个旧业务子命令已实现并实测（另有 `version`/`help`）”，不能声称旧申报的全部库/工程能力已完成。
+9. **`verify` 边界（N2）**：`verify` 只做 Ogg 容器结构校验，不解析 OpusHead/OpusTags、不按
+   RFC 6716 校验 Opus 包；`verify` 返回 OK 不等于 codec 合法。`remux` 自 2026-12-19 起逐包
+   做完整 Opus 结构校验（R1–R7）；`to-ogg` 在 `@ogg.verify_bytes` 容器校验后做 codec 校验；
+   `to-wav` 先在 `ogg/verify` 把关容器层再交解码器（2026-12-19 核对/修复后口径）。
 
 ## 9. 复现
 

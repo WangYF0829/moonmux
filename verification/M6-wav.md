@@ -3,6 +3,10 @@
 > 日期：2026-12-17 · 工具链：moon `0.1.20261207` / moonc `v1.0.0-rc2+ca74ebe6d`
 > 参考：ruuda/hound 3.5.1（Apache-2.0，commit `9a11bf0f8229e6f990b4365b1332c9aec5317d9d`，`reference/hound-src/`）
 > 证据日志：`verification/logs/wav-oracle-check.txt`（当前）、`verification/logs/test.log`（全量 120 条）；WAV 补测：`verification/logs/wav_porter_test.log`（81 条）、`verification/logs/wav_porter_oracle.log`、`verification/logs/wav_porter_check.log`、`verification/logs/wav_porter_fmt.log`
+> · 2026-12-19 核查并修复（审查 C11/C14）：WAV 注释/describe 已与实现对齐；解析 `fmt` 新增
+>   `block_align % channels != 0` 拒绝（`WavError::BlockAlignNotMultipleOfChannels`）、
+>   `WavFile::checked_frames()` 与从 `data` 推导的 `sample_count()`。WAV 测试由 81 条增加
+>   （新增 block_align/checked_frames 负例；最终条数以 M9/日志为准）。§2 的 81/81 为修复前基线。
 
 ## 1. 交付内容
 
@@ -85,6 +89,8 @@ $ main.exe info testdata\wav\pop.wav --json
 4. **规范写侧不保块**：不保留原文件的 fmt 原始字节、LIST/fact/尾部块、tag 选择；读后可重新编码为 canonical 形式。**未实现**旧库的“块保真逐字节 `to_bytes`”承诺；这一点在 `wav/write.mbt` 注释中写明。
 5. `WavError` 是细粒度枚举（旧 hound 为 `FormatError(&str)` / `IoError` 两态）；`describe` 保留信息。
 6. 不支持 WAV 的 RF64/W64、压缩格式（ADPCM 等）、多 data chunk 合并（按规范只取第一个 data；hounds 行为同系列）——超出 hound 范围的均不做。
+7. **注释/文档口径（审查 C11，2026-12-19 已对齐）**：① `new_with_layout`/`to_bytes` **原样拷贝样本字节**，24-in-4 第 4 容器字节保留（解码忽略，匹配 hound `read_le_i24_4`），仅 `from_int_samples` 构造时写零；② `UnsupportedPcmBits` 仅指 tag=1 且 fmt 为 18/40 字节扩展 WAVEFORMATEX 头时 32 位 PCM 被拒——16 字节 PCMWAVEFORMAT 与 `WAVE_FORMAT_EXTENSIBLE` 的 32 位 PCM 均被接受（`waveformatextensible-32bit-48kHz-stereo.wav` fixture 实测 `info` 成功、bits=32）；③ `new_with_layout` 的布局校验覆盖声道/采样率/位宽/容器与 `data.length() % block_align`（`IncompleteFrame`）。
+8. **`block_align` 非整除 / `WavFile.frames`（审查 C14，2026-12-19 已修复）**：`wav/wav.mbt` 的 `read_fmt_chunk` 在 `block_align % channels != 0` 时返回 `WavError::BlockAlignNotMultipleOfChannels(block_align, channels)`（新增枚举变体，describe 为 `block align N is not a multiple of the channel count M`），不再用整数商猜每样本字节数；PoC（3ch、`block_align=5`、bits=8、data=30；`block_align=8`、bits=16、data=48）现均 `exit 1`。已解析/构造的 `frames` 恒等于 `data` 推导值。`WavFile` 仍为 `pub(all)`，`frames` 为兼容保留的公开字段（手工字面量可携带陈旧值）；新增 `WavFile::checked_frames() -> Result[Int32, WavError]` 从 `data` 交叉校验，`sample_count()` 改为经 `checked_sample_count` 从 `data` 推导（不再依赖 `frames`）。`decode_*`/`to_bytes` 本就不依赖 `frames`，无越界路径。
 
 ## 6. 局限 / 未完成
 
@@ -93,6 +99,7 @@ $ main.exe info testdata\wav\pop.wav --json
 - 没有 WAV `verify`/写命令的 CLI；没有流式写（`WavWriter` 增量）API。
 - 未在 wasm-gc/js 目标测试（`supported_targets` 目前只有 native）。
 - 未测超大文件（>2 GiB）与极端 channel 数（仅到 4 声道 + 默认 mask 覆盖；`from_int_samples` 可构造更多声道但未逐一验证）。
+- 注：CLI 输入另有 256 MiB 硬上限（除 `mux` 外 14 条业务子命令，先整读再检查，超过 exit 2），该上限是压缩输入文件上限，不是 PCM 预算；详见 README。
 
 ## 7. 复现
 

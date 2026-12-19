@@ -20,7 +20,7 @@
 | `codec/codec.mbt` | `AudioHeader` 分派、`codec_name`/`channels`/`sample_rate`/`pre_skip` |
 | `cli/cli.mbt` | 纯参数解析：`info`/`verify`/`dump`/`tags`/`version`/`help`、`--json`、`--help`、错误与 usage |
 | `cmd/main/*` | `main` 分发、`util`（输入上限、JSON 转义、流分组、时长、十六进制）、`cmd_info`、`cmd_verify`、`cmd_dump`、`cmd_tags`；`info` 同时支持 Ogg 与 WAV |
-| `ogg/*_wbtest.mbt`、`codec/codec_wbtest.mbt`、`cli/cli_wbtest.mbt` | 共 39 条测试（26 Ogg + 7 codec + 6 CLI；CLI 第 6 条为 M5 demux/mux 解析测试） |
+| `ogg/*_wbtest.mbt`、`codec/codec_wbtest.mbt`、`cli/cli_wbtest.mbt` | M1–M4 时为 39 条测试（26 Ogg + 7 codec + 6 CLI；CLI 第 6 条为 M5 demux/mux 解析测试）；**当前测试总数与各包条数以 M9 及最终日志为准**（2026-12-19 修复新增测试） |
 
 第三方运行时依赖：`ogg/`、`codec/` **零依赖**（`ogg/moon.pkg` 只在 `for "wbtest"` 中导入 `moonbitlang/x/fs` 读 fixture）；`cmd/main` 用 `moonbitlang/x/fs` + core。
 
@@ -39,13 +39,14 @@ moon test  --deny-warn --target native   → Total tests: 120, passed: 120, fail
 - Rust 参考 `src/crc.rs` 三个 CRC 向量：`b"==!"`→`0x9F858776`；58 字节页向量（`reference/ogg-src/src/crc.rs` 的 `test_arr`，实际长度 58）→`0x3D4E946D`；前 27 字节→`0x7B374DB8`；查表 vs 逐位 4096 字节伪随机数据一致；分段 update 一致。
 - 页往返（多段 + 零长包）、空页、255 段/256 段拒绝、段和与 payload 不符拒绝、CRC 损坏检测（可关闭）、每个截断长度逐字节测试、保留 flag/坏版本拒绝、拼接/垃圾 recapture。
 
-### M2 流层测试（`ogg/stream_wbtest.mbt`，10 条）
+### M2 流层测试（`ogg/stream_wbtest.mbt`，9 条）
 - 单流 BOS/EndPage/EOS、**70000 字节跨页包**（中间页 granule=-1、后页 continued、EOS/granule）、`255×255=65025` 包需终止 0 段、255 个 1 字节包恰好满页、多逻辑流交织、零长包、continued 不匹配拒绝、缺 BOS 拒绝、`from_bytes`/`read_all`/`read_packet_expected`。
 - 关键：`last_in_page` 与 `first_in_stream` 的定义按 RFC/oracle 语义校准（见 §6）；页耗尽（内部状态机）与公开 flag 分开计算。
 
 ### M3 codec 测试（`codec/codec_wbtest.mbt`，7 条）
 - 真实 `opus_sample.opus`：`OpusHead` version 1、channels 1、pre_skip 312、input rate 48000、gain 0、family 0、stream 1/coupled 0；`OpusTags` vendor `Lavf61.7.100`、1 条 `encoder=Lavc61.19.100 libopus`，重编码 **逐字节等于 packet[1]**。
 - 真实 `vorbis_sample.ogg`：Vorbis ID channels 2、44100 Hz、block sizes 256/2048；comment vendor `Xiph.Org libVorbis I 20200704 (Reducing Environment)`、1 条 `ENCODER=libsndfile`，重编码 **逐字节等于 packet[1]**。
+- **fixture 自包含（C16）**：上述真实 fixture 位于仓库内 `testdata/ogg/opus_sample.opus`、`testdata/ogg/vorbis_sample.ogg`。2026-12-19 修复前 `codec/codec_wbtest.mbt` 曾硬编码仓库外兄弟目录 `../moonmux_backup/testdata`（干净克隆会失败）；现改为读取 `testdata/ogg/`，白盒测试自包含（SHA-256 与原 fixture 相同：`FD28CA…`、`1CC6C4…`）。
 - 负向：OpusHead version 16、family 0 三声道、mapping 越界、截断、坏 magic；Vorbis version≠0、framing 清 0、block size 反序、错 packet type；comment 无 `=`、非法 UTF-8、截断 vendor、尾随字节、缺 framing。
 
 ### M4 CLI 测试（`cli/cli_wbtest.mbt`，6 条 = M4 基础 5 + M5 的 demux/mux 1 条）
@@ -69,7 +70,7 @@ moon test  --deny-warn --target native   → Total tests: 120, passed: 120, fail
 自检：`python tools/oracle/ogg_oracle.py --selftest` → **17 passed, 0 failed**（CRC/页/包/边界/坏页/垃圾/序号/continued 等）。
 语料：`testdata/ogg/` **29 个 fixture**（27 synthetic + 2 real；9 valid、4 warning-only、16 invalid）+ 29 份 expected JSON + `fixtures.json`（`make_fixtures.py --check` → OK）。
 
-差分脚本：`D:\Miniconda\python.exe tools\verify_ogg_cli.py` → **RESULT: PASS（29 fixtures）**，日志 `verification/logs/ogg-cli-diff.txt`。对每个 fixture：
+差分脚本：`D:\Miniconda\python.exe tools\verify_ogg_cli.py` → **RESULT: PASS（29 fixtures）**，日志 `verification/logs/ogg-cli-diff.txt`（2026-12-19 起为 46 调用 / 5383 断言，新增具体错误码/警告码、>64 B `sha256` 与内嵌 `late_bos` 负例，见 M9 §8）。对每个 fixture：
 
 | 检查 | 内容 | 结果 |
 |---|---|---|
@@ -151,15 +152,16 @@ $ main.exe info pop.wav --json
 | 子命令帮助 | `info --help` | exit 0 |
 | `--json` 非法命令 | `tags ... --json` | exit 2（usage error） |
 
-> 说明：`verify` 对 warning-only 文件 exit 0（`ok:true` 且 `warnings>0`）；`--json` 只含结构化结果，所有人类可读错误走 stderr。退出码约定：0=成功/仅 warning；1=数据/校验错误；2=用法/IO/输入超过 256 MiB。
+> 说明：`verify` 对 warning-only 文件 exit 0（`ok:true` 且 `warnings>0`）；`--json` 只含结构化结果，所有人类可读错误走 stderr。退出码约定：0=成功/仅 warning；1=数据/校验错误；2=用法/IO 错误或输入超过 **256 MiB 硬上限**（256×1024×1024=268,435,456 字节；除 `mux` 外 14 条业务子命令先整读再检查，超过 exit 2；`mux` 不套用该上限）。256 MiB 是压缩输入上限、非 PCM 预算；详见 README。
 
 ## 5. 明确未做 / 局限
 
 - ~~**未做**：`cat`/`split`/`extract`/`tag`/`seek`/`chop` 等其余旧命令；MP4（M7 可选）；解码/转码（永久不做，依赖三方解码器）。~~
   **M7/M8 更新（2026-12-17，用户要求的新范围）**：上述命令、MP4（inspect/remux/to-ogg）与 `to-wav` 均已实现并全量验证，见 `README.md` 与 `verification/M7-acceptance-60ms.md`。M5 的 `demux`/`mux` 仍单独验证（`M5-demux-mux.md`）。本文档的 120 tests 等计数是当时 M4 的历史数字；当前为 143 tests（M9 后）。
-- `verify_bytes` 遇到坏页（CRC/版本/截断）后只报该页错误并停止继续扫描；oracle 会保留坏页记录并继续。**分类（valid/invalid）一致**，但 finding 列表不如 oracle 详尽；这是已知差异。
+- `verify_bytes` 遇到坏页（CRC/版本/截断）后只报该页错误并停止继续扫描；oracle 会保留坏页记录并继续。**分类（valid/invalid）一致**，但 finding 列表不如 oracle 详尽；这是已知差异。另：`verify` 只做 Ogg 容器结构校验，不解析 OpusHead/OpusTags、不按 RFC 6716 校验 Opus 包；`verify` OK 不等于 codec 合法（审查 N2）。
 - 仅 native 目标；wasm-gc/js 未测试/未声明。
 - 未做随机变异 fuzz（除 oracle 的 29 个固定边界 fixture 与 `fuzz/` WAV 6 个语料）；后续可加确定性随机变异。
+- 本文档中的 120/143 等测试计数是历史里程碑记录；2026-12-19 修复后的最终测试总数、断言/调用计数与全量回归阶段数以 M9 更新及 `verification/logs/` 为准。
 - 外部工具对账：2026-12-17 晚已用工作区便携 ffmpeg/ffprobe 完成，`external_reconciliation.json` → `status=confirmed`（见 §2.1 / `M0-oracle.md` §11）。
 - `info` 对 Ogg 的 duration 用“最后非负 granule − pre_skip”估算（Opus）/ granule（Vorbis）；不解析 Vorbis setup，不验证 granule 语义一致性（只按容器值计算）。
 

@@ -43,149 +43,111 @@ fn pad6(n : Int32) -> String {
 }
 
 ///|
-fn fs_make_dir(path : String) -> Bool {
-  let mut ok = true
-  @fs.create_dir(path) catch {
-    _ => ok = false
-  }
-  ok
-}
-
-///|
-/// Create a directory and any missing parents (`create_dir` itself is not
-/// recursive). Existing components are left alone; an existing final path is
-/// treated as success. Windows drive prefixes ("C:\\") are recognised because
-/// they already exist.
-fn fs_make_dir_all(path : String) -> Bool {
-  if @fs.path_exists(path) {
-    return true
-  }
-  if path.length() == 0 {
-    return false
-  }
-  let chars = path.to_array()
-  let sb = StringBuilder()
-  let mut i = 0
-  while i < chars.length() {
-    let c = chars[i]
-    sb.write_char(c)
-    if c == '/' || c == '\\' {
-      let prefix = sb.to_string()
-      if prefix != "/" && prefix != "\\" && !@fs.path_exists(prefix) {
-        if !fs_make_dir(prefix) {
-          return false
-        }
-      }
-    }
-    i = i + 1
-  }
-  if @fs.path_exists(path) {
-    return true
-  }
-  fs_make_dir(path)
-}
-
-///|
-fn fs_put_bytes(path : String, bytes : Bytes) -> Bool {
-  let mut ok = true
-  @fs.write_bytes_to_file(path, bytes) catch {
-    _ => ok = false
-  }
-  ok
-}
-
-///|
-fn fs_put_string(path : String, text : String) -> Bool {
-  let mut ok = true
-  @fs.write_string_to_file(path, text) catch {
-    _ => ok = false
-  }
-  ok
-}
-
-///|
 /// Write one demux directory. Returns `Ok(summary)` or `Err((exit_code, msg))`.
 fn demux_write(
   outdir : String,
   groups : Array[StreamGroup],
 ) -> Result[String, (Int32, String)] {
-  if @fs.path_exists(outdir) {
-    return Err((2, "output directory already exists: " + outdir))
-  }
-  if !fs_make_dir_all(outdir) {
-    return Err((2, "cannot create output directory: " + outdir))
-  }
-  let mut manifest = "moonmux-demux v1\n"
-  let mut total_packets = 0
-  let mut si = 0
-  while si < groups.length() {
-    let g = groups[si]
-    // end_page[k] = packet k is the last packet completed on its original page
-    // (count of lacing values < 255 in that page's segment table). Pages whose
-    // last segments all belong to a continued packet contribute no hint.
-    let end_flags : Array[Bool] = Array::make(g.packets.length(), false)
-    let mut finished = 0
-    for pg in g.pages {
-      let mut ended = 0
-      for seg in pg.segments {
-        if seg < 255 {
-          ended = ended + 1
+  // Stage the complete directory next to `outdir` and publish it with one
+  // atomic non-replacing rename: concurrent creation of `outdir` is detected
+  // at publish time, and a failure never leaves a partial output directory.
+  atomic_publish_dir(outdir, fn(
+    staging : String,
+  ) -> Result[String, (Int32, String)] {
+    let mut manifest = "moonmux-demux v1\n"
+    let mut total_packets = 0
+    let mut si = 0
+    while si < groups.length() {
+      let g = groups[si]
+      // end_page[k] = packet k is the last packet completed on its original page
+      // (count of lacing values < 255 in that page's segment table). Pages whose
+      // last segments all belong to a continued packet contribute no hint.
+      let end_flags : Array[Bool] = Array::make(g.packets.length(), false)
+      let mut finished = 0
+      for pg in g.pages {
+        let mut ended = 0
+        for seg in pg.segments {
+          if seg < 255 {
+            ended = ended + 1
+          }
+        }
+        if ended > 0 {
+          finished = finished + ended
+          if finished > 0 && finished <= end_flags.length() {
+            end_flags[finished - 1] = true
+          }
         }
       }
-      if ended > 0 {
-        finished = finished + ended
-        if finished > 0 && finished <= end_flags.length() {
-          end_flags[finished - 1] = true
-        }
-      }
-    }
-    let sdir = join_path(outdir, "s" + (si + 1).to_string())
-    if !fs_make_dir_all(sdir) {
-      return Err((2, "cannot create stream directory: " + sdir))
-    }
-    manifest = manifest +
-      "stream " +
-      (si + 1).to_string() +
-      " serial=" +
-      g.serial.to_string() +
-      " packets=" +
-      g.packets.length().to_string() +
-      "\n"
-    let mut k = 0
-    while k < g.packets.length() {
-      let pkt = g.packets[k]
-      let name = pad6(k) + ".bin"
-      let target = join_path(sdir, name)
-      if !fs_put_bytes(target, pkt.data) {
-        return Err((2, "cannot write packet file: " + target))
+      let sdir = join_path(staging, "s" + (si + 1).to_string())
+      if !fs_make_dir(sdir) {
+        return Err(
+          (
+            2,
+            "cannot create stream directory: " +
+            join_path(outdir, "s" + (si + 1).to_string()),
+          ),
+        )
       }
       manifest = manifest +
-        name +
-        " " +
-        pkt.data.length().to_string() +
-        " " +
-        pkt.absgp_page.to_string() +
-        " " +
-        (if end_flags[k] { "1" } else { "0" }) +
+        "stream " +
+        (si + 1).to_string() +
+        " serial=" +
+        g.serial.to_string() +
+        " packets=" +
+        g.packets.length().to_string() +
         "\n"
-      total_packets = total_packets + 1
-      k = k + 1
+      let mut k = 0
+      while k < g.packets.length() {
+        let pkt = g.packets[k]
+        let name = pad6(k) + ".bin"
+        let target = win_path(join_path(sdir, name))
+        let mut ok = true
+        @fs.write_bytes_to_file(target, pkt.data) catch {
+          _ => ok = false
+        }
+        if !ok {
+          return Err(
+            (
+              2,
+              "cannot write packet file: " +
+              join_path(outdir, "s" + (si + 1).to_string() + "/" + name),
+            ),
+          )
+        }
+        manifest = manifest +
+          name +
+          " " +
+          pkt.data.length().to_string() +
+          " " +
+          pkt.absgp_page.to_string() +
+          " " +
+          (if end_flags[k] { "1" } else { "0" }) +
+          "\n"
+        total_packets = total_packets + 1
+        k = k + 1
+      }
+      si = si + 1
     }
-    si = si + 1
-  }
-  let mpath = join_path(outdir, "manifest.txt")
-  if !fs_put_string(mpath, manifest) {
-    return Err((2, "cannot write manifest: " + mpath))
-  }
-  Ok(
-    "demux: " +
-    outdir +
-    " (" +
-    groups.length().to_string() +
-    " stream(s), " +
-    total_packets.to_string() +
-    " packet(s))",
-  )
+    let mpath = win_path(join_path(staging, "manifest.txt"))
+    let mut mok = true
+    @fs.write_string_to_file(mpath, manifest) catch {
+      _ => mok = false
+    }
+    if !mok {
+      return Err(
+        (2, "cannot write manifest: " + join_path(outdir, "manifest.txt")),
+      )
+    }
+    Ok(
+      "demux: " +
+      outdir +
+      " (" +
+      groups.length().to_string() +
+      " stream(s), " +
+      total_packets.to_string() +
+      " packet(s))",
+    )
+  })
 }
 
 ///|
@@ -318,11 +280,73 @@ fn manifest_tokens(line : String) -> Array[String] {
 }
 
 ///|
+/// True if `name` (or its stem before the first dot) is a Windows reserved
+/// device name: CON, PRN, AUX, NUL, COM1..COM9, LPT1..LPT9 (case-insensitive).
+fn is_windows_reserved_name(name : String) -> Bool {
+  let mut stem = name
+  let mut i = 0
+  while i < name.length() {
+    match name.get_char(i) {
+      Some(c) =>
+        if c.to_int() == 46 {
+          stem = name[0:i].to_owned()
+          break
+        } else {
+          i = i + 1
+        }
+      None => break
+    }
+  }
+  let low = stem.to_lower()
+  if low == "con" || low == "prn" || low == "aux" || low == "nul" {
+    return true
+  }
+  if low.length() == 4 && (low.has_prefix("com") || low.has_prefix("lpt")) {
+    match low.get_char(3) {
+      Some(c) => {
+        let d = c.to_int() - 48
+        return d >= 1 && d <= 9
+      }
+      None => ()
+    }
+  }
+  false
+}
+
+///|
+/// Validate a packet basename from a demux manifest. Beyond path separators
+/// and `.`/`..`, this rejects Windows-invalid characters (`< > : " | ? *`
+/// and control bytes), names ending in a dot or space, and reserved device
+/// names (CON, PRN, AUX, NUL, COM1..COM9, LPT1..LPT9, with or without an
+/// extension), so a crafted manifest can never address a device or escape its
+/// stream directory.
 fn safe_packet_name(name : String) -> Bool {
   if name.length() == 0 || name == "." || name == ".." {
     return false
   }
   if name.contains("/") || name.contains("\\") || name.contains(":") {
+    return false
+  }
+  if name.has_suffix(".") || name.has_suffix(" ") {
+    return false
+  }
+  let mut i = 0
+  while i < name.length() {
+    match name.get_char(i) {
+      Some(c) => {
+        let v = c.to_int()
+        if v < 0x20 {
+          return false
+        }
+        if v == 60 || v == 62 || v == 34 || v == 124 || v == 63 || v == 42 {
+          return false
+        }
+      }
+      None => return false
+    }
+    i = i + 1
+  }
+  if is_windows_reserved_name(name) {
     return false
   }
   true
@@ -542,7 +566,7 @@ fn mux_read_packet(
   p : MuxPacket,
 ) -> Result[Bytes, (Int32, String)] {
   let path = join_path(join_path(dir, "s" + st.index.to_string()), p.file)
-  let data = @fs.read_file_to_bytes(path) catch {
+  let data = @fs.read_file_to_bytes(win_path(path)) catch {
     _ => return Err((2, "cannot read packet file: " + path))
   }
   if data.length() != p.length {
@@ -563,16 +587,16 @@ fn mux_read_packet(
 
 ///|
 fn run_mux(dir : String, output : String) -> Int32 {
-  if @fs.path_exists(output) {
+  if @fs.path_exists(win_path(output)) {
     eprintln("moonmux: mux: output already exists: " + output)
     return 2
   }
-  if !@fs.path_exists(dir) {
+  if !@fs.path_exists(win_path(dir)) {
     eprintln("moonmux: mux: input directory not found: " + dir)
     return 2
   }
   let mpath = join_path(dir, "manifest.txt")
-  let text = @fs.read_file_to_string(mpath) catch {
+  let text = @fs.read_file_to_string(win_path(mpath)) catch {
     _ => {
       eprintln("moonmux: mux: cannot read manifest: " + mpath)
       return 2
@@ -597,6 +621,15 @@ fn run_mux(dir : String, output : String) -> Int32 {
     }
     si = si + 1
   }
+  let inputs : Array[String] = [mpath]
+  for st in streams {
+    for p in st.packets {
+      inputs.push(join_path(join_path(dir, "s" + st.index.to_string()), p.file))
+    }
+  }
+  if reject_output_alias("mux", inputs, output) {
+    return 2
+  }
   let writer = @ogg.PacketWriter::new()
   let mut total_packets = 0
   let multi_stream = streams.length() > 1
@@ -613,31 +646,52 @@ fn run_mux(dir : String, output : String) -> Int32 {
       }
     }
     if st.packets.length() == 1 {
-      writer.write_packet(
-        data,
-        st.serial,
-        @ogg.PacketWriteEndInfo::EndStream,
-        first.absgp,
-      )
+      match
+        writer.write_packet_checked(
+          data,
+          st.serial,
+          @ogg.PacketWriteEndInfo::EndStream,
+          first.absgp,
+        ) {
+        Ok(_) => ()
+        Err(e) => {
+          eprintln("moonmux: mux: internal writer error: " + e.describe())
+          return 1
+        }
+      }
     } else if multi_stream || first.end_page {
       // For a single stream the manifest hint reproduces the original BOS page
       // (which may hold several packets, e.g. zero_len_packet/max_page). With
       // several streams every BOS page is ended after its first packet so that
       // the BOS pages stay in manifest stream order and precede all later
       // pages; the first packet's absgp is the original page granule either way.
-      writer.write_packet(
-        data,
-        st.serial,
-        @ogg.PacketWriteEndInfo::EndPage,
-        first.absgp,
-      )
+      match
+        writer.write_packet_checked(
+          data,
+          st.serial,
+          @ogg.PacketWriteEndInfo::EndPage,
+          first.absgp,
+        ) {
+        Ok(_) => ()
+        Err(e) => {
+          eprintln("moonmux: mux: internal writer error: " + e.describe())
+          return 1
+        }
+      }
     } else {
-      writer.write_packet(
-        data,
-        st.serial,
-        @ogg.PacketWriteEndInfo::NormalPacket,
-        first.absgp,
-      )
+      match
+        writer.write_packet_checked(
+          data,
+          st.serial,
+          @ogg.PacketWriteEndInfo::NormalPacket,
+          first.absgp,
+        ) {
+        Ok(_) => ()
+        Err(e) => {
+          eprintln("moonmux: mux: internal writer error: " + e.describe())
+          return 1
+        }
+      }
     }
     total_packets = total_packets + 1
     si = si + 1
@@ -664,13 +718,25 @@ fn run_mux(dir : String, output : String) -> Int32 {
       } else {
         @ogg.PacketWriteEndInfo::NormalPacket
       }
-      writer.write_packet(data, st.serial, info, p.absgp)
+      match writer.write_packet_checked(data, st.serial, info, p.absgp) {
+        Ok(_) => ()
+        Err(e) => {
+          eprintln("moonmux: mux: internal writer error: " + e.describe())
+          return 1
+        }
+      }
       total_packets = total_packets + 1
       k = k + 1
     }
     si = si + 1
   }
-  let out = writer.to_bytes()
+  let out = match writer.to_bytes_checked() {
+    Ok(b) => b
+    Err(e) => {
+      eprintln("moonmux: mux: internal writer error: " + e.describe())
+      return 1
+    }
+  }
   let findings = @ogg.verify_bytes(out.exact_view())
   if @ogg.has_errors(findings) {
     eprintln(
@@ -688,9 +754,12 @@ fn run_mux(dir : String, output : String) -> Int32 {
     Ok(p) => p.length()
     Err(_) => 0
   }
-  if !fs_put_bytes(output, out) {
-    eprintln("moonmux: mux: cannot write output: " + output)
-    return 2
+  match atomic_write_file(output, out, allow_overwrite=false) {
+    Ok(_) => ()
+    Err(msg) => {
+      eprintln("moonmux: mux: " + msg)
+      return 2
+    }
   }
   println(
     "mux: " +

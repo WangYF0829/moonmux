@@ -13,13 +13,32 @@
   * 真实系统声音：C:\\Windows\\Media\\*.wav（PCM 16-bit stereo），验证 WAV info。
 
 用法：
-  D:\\Miniconda\\python.exe tools/verify_realworld.py [--video-dir DIR] [--wav-dir DIR]
-环境无真实素材时脚本以 exit 2 退出（不伪造结果）。
+  D:\\Miniconda\\python.exe tools/verify_realworld.py [--video-dir DIR] [--wav-dir DIR] [--log FILE]
+素材路径默认自动探测（<workspace>/dataset/vedio 与 C:\\Windows\\Media），也可用
+环境变量 MOONMUX_REALWORLD_VIDEO_DIR / MOONMUX_REALWORLD_WAV_DIR 或上面的参数覆盖。
+素材判定统一由 discover_materials() 提供：至少 2 个真实 mp4 且至少 1 个系统 WAV；
+缺失/目录为空时脚本打印 SKIP 原因并以 exit 2 退出（不伪造结果）。
+
+V4：真实 Vorbis 的 PCM 断言不再只是打印 max/mean：检查实际输出 WAV 的
+channels/rate/bits 与帧数，并设宽但非空阈值 max<=2048、mean<=100（观测
+1273/51.7）；Opus 分支沿用 max<=4、mean<=1.0 与 header 断言。
+
+V8：remux 后的 MP4 不只检查 ffmpeg 解码 bool：解码 n>0、WAV header，并与
+ffmpeg 自己对同一源 `-c:a copy -f mp4` 的参考 m4a 解码结果比较帧数与 PCM
+（M7：ffmpeg 解 Opus-in-MP4 含 padding，60ms 实测 5448 帧 vs Ogg 内容 2880 帧，
+ffmpeg 自己生成的 m4a 同为 5448 帧；故不拿 Ogg 内容帧数作 MP4 解码帧数断言）。
+
+V9：结束时校验实际命令/断言数等于 EXPECTED_COMMANDS / EXPECTED_CHECKS
+（按实际 WAV 数量缩放；完整素材集为 2 视频 + 3 WAV 的基准）。
+
+V10：WAV oracle 的 fuzz 6/6 属于 Python oracle 解析器；MoonBit WAV 解析器另有
+no-panic 测试（wav/wav_errors_test.mbt），与本脚本的真实素材检查不是同一层。
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import struct
 import subprocess
@@ -36,14 +55,21 @@ MEDIA = ROOT / "testdata" / "media"
 WORK = ROOT / "_build" / "scratch" / "realworld_audit"
 LOG = ROOT / "verification" / "logs" / "realworld-audit.txt"
 
-DEFAULT_VIDEO_DIR = ROOT.parent.parent / "dataset" / "vedio"
-DEFAULT_WAV_DIR = Path(r"C:\Windows\Media")
+DEFAULT_VIDEO_DIR = Path(os.environ.get("MOONMUX_REALWORLD_VIDEO_DIR") or (ROOT.parent.parent / "dataset" / "vedio"))
+DEFAULT_WAV_DIR = Path(os.environ.get("MOONMUX_REALWORLD_WAV_DIR") or r"C:\Windows\Media")
 # 两条真实视频（有非静音音轨）：10.688 s 与 3.794 s。若目录下不存在则尝试自动挑选。
 PREFERRED_VIDEOS = [
     "1ec81a32039e94ae929c982473c7e441.mp4",  # 10.688 s, H.264 + AAC
     "dd617723ecc91a3c18ee5b458885da84.mp4",  # 3.794 s, AAC + H.264
 ]
 WAV_NAMES = ["chimes.wav", "notify.wav", "Alarm01.wav"]
+
+# V9: full material set = 2 videos + 3 system WAVs.  The WAV section adds
+# PER_WAV_* per available WAV; verify_all.py scales by the same factor.
+EXPECTED_COMMANDS = 62
+EXPECTED_CHECKS = 84
+PER_WAV_COMMANDS = 1
+PER_WAV_CHECKS = 2
 
 lines: list[str] = []
 
@@ -73,6 +99,34 @@ def ffmpeg_decode_to_wav(ffmpeg: str, src: Path, dst: Path) -> bool:
     return va.ffmpeg_decode(ffmpeg, src, dst)
 
 
+def discover_materials(video_dir: Path | None = None, wav_dir: Path | None = None) -> tuple[list[Path], list[Path], str | None]:
+    """Single source of truth for realworld material detection (N5).
+
+    Returns (videos, wavs, skip_reason).  Both verify_realworld.py and
+    verify_all.py call this so an empty/missing directory is always a SKIP
+    (never a FAIL caused by a detection mismatch).  Two videos are needed
+    because the Opus and Vorbis encodes use videos[0] and videos[1].
+    """
+    video_dir = Path(video_dir) if video_dir is not None else DEFAULT_VIDEO_DIR
+    wav_dir = Path(wav_dir) if wav_dir is not None else DEFAULT_WAV_DIR
+    videos: list[Path] = [video_dir / n for n in PREFERRED_VIDEOS if (video_dir / n).is_file()]
+    if len(videos) < 2 and video_dir.is_dir():
+        for p in sorted(video_dir.glob("*.mp4")):
+            if p.is_file() and p not in videos:
+                videos.append(p)
+            if len(videos) >= 2:
+                break
+    videos = videos[:2]
+    wavs = [wav_dir / n for n in WAV_NAMES if (wav_dir / n).is_file()]
+    if len(videos) < 2:
+        if not videos:
+            return videos, wavs, f"no real videos (*.mp4) found in {video_dir}"
+        return videos, wavs, f"need at least 2 real videos in {video_dir}, found {len(videos)}"
+    if not wavs:
+        return videos, wavs, f"no system WAV ({', '.join(WAV_NAMES)}) found in {wav_dir}"
+    return videos, wavs, None
+
+
 def compare_pcm(ours: Path, ref: Path) -> tuple[int, int, float, float, int, int]:
     n1, c1, sw1, r1, d1 = va.read_wav(ours)
     n2, c2, sw2, r2, d2 = va.read_wav(ref)
@@ -83,6 +137,8 @@ def compare_pcm(ours: Path, ref: Path) -> tuple[int, int, float, float, int, int
     a = struct.unpack("<%dh" % (n1 * c1), d1)
     b = struct.unpack("<%dh" % (n2 * c2), d2)
     diffs = [abs(x - y) for x, y in zip(a, b)]
+    if not diffs:
+        return (n1, n2, 0.0, 0.0, 0, 0)
     return (n1, n2, float(max(diffs)), sum(diffs) / max(1, len(diffs)), sum(1 for x in a if x != 0), max(abs(x) for x in a))
 
 
@@ -96,7 +152,9 @@ def main() -> int:
     ap.add_argument("--exe", default=None)
     ap.add_argument("--video-dir", default=str(DEFAULT_VIDEO_DIR))
     ap.add_argument("--wav-dir", default=str(DEFAULT_WAV_DIR))
+    ap.add_argument("--log", default=str(LOG), help="log output path (default: verification/logs/realworld-audit.txt; use a scratch path when testing synthetic material so the historical log is not overwritten)")
     args = ap.parse_args()
+    log_path = Path(args.log)
     exe = args.exe or next((str(p) for p in va.EXE_CANDIDATES if p.exists()), None)
     ffmpeg = va.find_tool("FFMPEG_PATH", "ffmpeg", va.FFMPEG_CANDIDATES)
     ffprobe = va.find_tool("FFPROBE_PATH", "ffprobe", va.FFPROBE_CANDIDATES)
@@ -105,16 +163,10 @@ def main() -> int:
         return 2
     video_dir = Path(args.video_dir)
     wav_dir = Path(args.wav_dir)
-    videos: list[Path] = []
-    for name in PREFERRED_VIDEOS:
-        p = video_dir / name
-        if p.exists():
-            videos.append(p)
-    if not videos and video_dir.exists():
-        videos = sorted(video_dir.glob("*.mp4"))[:2]
-    wavs = [wav_dir / n for n in WAV_NAMES if (wav_dir / n).exists()]
-    if not videos:
-        print(f"no real videos found in {video_dir}", file=sys.stderr)
+    videos, wavs, skip_reason = discover_materials(video_dir, wav_dir)
+    if skip_reason:
+        print(f"SKIP: realworld materials unavailable ({skip_reason}); nothing verified", file=sys.stderr)
+        print("RESULT: SKIP (realworld skipped — 真实素材缺失或目录为空，未执行真实素材验证)", file=sys.stderr)
         return 2
     if WORK.exists():
         shutil.rmtree(WORK)
@@ -188,6 +240,8 @@ def main() -> int:
     ref_opus = WORK / "ref_opus.wav"
     va.check(ffmpeg_decode_to_wav(ffmpeg, opus_src, ref_opus), "real opus: ffmpeg decode failed")
     ref_n, ref_c, ref_sw, ref_rate, _ = va.read_wav(ref_opus)
+    va.check(ref_n > 0 and ref_c == 1 and ref_sw == 2 and ref_rate == 48000,
+             f"real opus: ffmpeg reference decode header/frames unexpected ({ref_n},{ref_c},{ref_sw},{ref_rate})")
     info_ms = info["streams"][0]["duration_ms"]
     va.check(abs(info_ms - round(ref_n * 1000 / 48000)) <= 2, f"real opus: info duration {info_ms} vs frames {ref_n}")
     emit(f"  - 源：{opus_src.stat().st_size} B, pages={expected['pages_total']}, packets={opus_packets}（音频 {n_audio}）")
@@ -223,7 +277,34 @@ def main() -> int:
         va.check(st.get("nb_frames") == str(n_audio), f"real opus: ffprobe nb_frames {st.get('nb_frames')} != {n_audio}")
         va.check(abs(float(pj["format"]["duration"]) * 1000 - ref_n * 1000 / 48000) <= 3, "real opus: ffprobe duration")
         emit(f"  - remux：{m4a.stat().st_size} B；ffprobe duration={pj['format']['duration']}s, nb_frames={st.get('nb_frames')}；ffmpeg 可解码")
-    va.check(ffmpeg_decode_to_wav(ffmpeg, m4a, WORK / "m4a_dec.wav"), "real opus: ffmpeg decode MP4")
+    m4a_dec = WORK / "m4a_dec.wav"
+    if va.check(ffmpeg_decode_to_wav(ffmpeg, m4a, m4a_dec), "real opus: ffmpeg decode MP4"):
+        dn, dc, dsw, drate, _ = va.read_wav(m4a_dec)
+        va.check(dn > 0, "real opus: ffmpeg decode of MP4 produced zero frames")
+        va.check(dc == 1 and dsw == 2 and drate == 48000,
+                 f"real opus: ffmpeg MP4 decode header {dc}ch/{dsw * 8}bit/{drate}Hz")
+        # V8 / M7: compare decoder-for-decoder with ffmpeg's own MP4 reference
+        # (padding in the decoded PCM is legitimate; 60 ms -> 5448 frames).
+        ref_m4a = WORK / "ffref.m4a"
+        ref_m4a_dec = WORK / "ffref_dec.wav"
+        if va.check(va.ffmpeg_m4a_reference(ffmpeg, opus_src, ref_m4a)
+                    and ffmpeg_decode_to_wav(ffmpeg, ref_m4a, ref_m4a_dec),
+                    "real opus: ffmpeg MP4 reference (copy remux + decode) failed"):
+            rn, rc_, rsw, rrate, _ = va.read_wav(ref_m4a_dec)
+            va.check(dn == rn,
+                     f"real opus: ffmpeg decoded our MP4 to {dn} frames vs ffmpeg's own MP4 reference {rn} "
+                     f"(M7 padding; Ogg content={ref_n})")
+            va.check(dn >= ref_n and rn >= ref_n,
+                     f"real opus: MP4 decode {dn}/{rn} frames truncated below Ogg content {ref_n}")
+            ncmp = min(dn, rn)
+            da = struct.unpack("<%dh" % (ncmp * dc), va.read_wav(m4a_dec)[4][: ncmp * dc * 2])
+            db = struct.unpack("<%dh" % (ncmp * rc_), va.read_wav(ref_m4a_dec)[4][: ncmp * rc_ * 2])
+            ddiffs = [abs(x - y) for x, y in zip(da, db)]
+            dmx = float(max(ddiffs)) if ddiffs else 0.0
+            dmean = (sum(ddiffs) / len(ddiffs)) if ddiffs else 0.0
+            va.check(dmx <= 4 and dmean <= 1.0,
+                     f"real opus: MP4 PCM vs ffmpeg MP4 reference max={dmx:g} mean={dmean:.3f} (limits 4/1.0)")
+            emit(f"  - remux MP4 ffmpeg 解码：{dn} 帧（ffmpeg 自身 m4a 参考 {rn} 帧；Ogg 内容 {ref_n} 帧，M7 padding 口径）；PCM 对参考 max_diff={dmx:g} LSB，mean_diff={dmean:.3f} LSB")
     back = WORK / "opus_back.ogg"
     p = va.run([exe, "to-ogg", str(m4a), str(back)])
     va.check(p.returncode == 0 and back.exists(), "real opus: to-ogg")
@@ -247,6 +328,10 @@ def main() -> int:
     wav24 = WORK / "opus24.wav"
     p = va.run([exe, "to-wav", str(opus_src), str(wav24), "24"])
     va.check(p.returncode == 0 and wav24.exists() and va.read_wav(wav24)[0] == ref_n, "real opus: to-wav 24-bit frames")
+    if wav24.exists():
+        n24, c24, sw24, r24, _ = va.read_wav(wav24)
+        va.check(c24 == 1 and sw24 == 3 and r24 == 48000,
+                 f"real opus: to-wav 24-bit header {c24}ch/{sw24 * 8}bit/{r24}Hz")
     # tag / seek / chop / extract / split / cat
     tagged = WORK / "opus_tagged.ogg"
     p = va.run([exe, "tag", str(opus_src), str(tagged), "TITLE=真实录音", "COMMENT=from real video"])
@@ -304,15 +389,24 @@ def main() -> int:
     ref_vorbis = WORK / "ref_vorbis.wav"
     va.check(ffmpeg_decode_to_wav(ffmpeg, vorbis_src, ref_vorbis), "real vorbis: ffmpeg decode failed")
     vn, vc, vsw, vrate, _ = va.read_wav(ref_vorbis)
+    va.check(vn > 0 and vc == 2 and vsw == 2 and vrate == 44100,
+             f"real vorbis: ffmpeg reference decode header/frames unexpected ({vn},{vc},{vsw},{vrate})")
     vwav = WORK / "vorbis16.wav"
     t0 = time.time()
     p = va.run([exe, "to-wav", str(vorbis_src), str(vwav)], timeout=900)
     vdec_seconds = time.time() - t0
     va.check(p.returncode == 0 and vwav.exists(), f"real vorbis: to-wav failed rc={p.returncode}")
     if vwav.exists():
+        vn1, vc1, vsw1, vrate1, _ = va.read_wav(vwav)
         n1, n2, mx, mean, nonzero, peak = compare_pcm(vwav, ref_vorbis)
+        # V4: actual output header must be 2ch / 16-bit / 44100 Hz, and PCM must
+        # stay within a wide but non-empty tolerance (observed max 1273, mean 51.7).
+        va.check(vc1 == 2 and vsw1 == 2 and vrate1 == 44100,
+                 f"real vorbis: wav header channels={vc1} bits={vsw1 * 8} rate={vrate1} (expected 2ch/16bit/44100)")
         va.check(n1 == n2 == vn, f"real vorbis: to-wav frames {n1}/{n2} vs ref {vn}")
-        emit(f"  - to-wav 16-bit：{n1} 帧（ffmpeg {n2}）；{vc}ch/{vrate} Hz；耗时 {vdec_seconds:.1f}s（≈{vdec_seconds/(n1/vrate):.0f}× 实时，慢是已知限制）")
+        va.check(mx >= 0 and mean >= 0 and mx <= 2048 and mean <= 100.0,
+                 f"real vorbis: PCM vs ffmpeg decode max={mx:g} mean={mean:.3f} (limits 2048/100; observed 1273/51.7)")
+        emit(f"  - to-wav 16-bit：{n1} 帧（ffmpeg {n2}）；{vc1}ch/16bit/{vrate1} Hz；耗时 {vdec_seconds:.1f}s（≈{vdec_seconds/(n1/vrate1):.0f}× 实时，慢是已知限制）")
         emit(f"  - 对 ffmpeg 解码：max_diff={mx} LSB，mean_diff={mean:.2f} LSB，峰值={peak}（独立 Vorbis 解码器，不保证逐样本一致）")
     emit("")
 
@@ -331,6 +425,15 @@ def main() -> int:
 
     elapsed = time.time() - started
     emit(f"真实素材验证结束：退出码检查/断言 {va.checks} 条，命令调用 {va.commands} 次，耗时 {elapsed:.1f}s")
+    expected_commands = EXPECTED_COMMANDS - (len(WAV_NAMES) - len(wavs)) * PER_WAV_COMMANDS
+    expected_checks = EXPECTED_CHECKS - (len(WAV_NAMES) - len(wavs)) * PER_WAV_CHECKS
+    emit(f"COUNTS: commands={va.commands} assertions={va.checks} "
+         f"expected_commands={expected_commands} expected_assertions={expected_checks} "
+         f"(videos={len(videos)} wavs={len(wavs)})")
+    if va.commands != expected_commands:
+        va.failures.append(f"command count {va.commands} != expected {expected_commands}")
+    if va.checks != expected_checks:
+        va.failures.append(f"assertion count {va.checks} != expected {expected_checks}")
     if va.failures:
         emit(f"FAILURES ({len(va.failures)}):")
         for f in va.failures:
@@ -339,8 +442,9 @@ def main() -> int:
     else:
         emit("RESULT: PASS（真实录像音轨 + 系统声音；视频轨不支持已明确记录）")
         rc = 0
-    LOG.write_text(va.scrub("\n".join(lines)) + "\n", encoding="utf-8", newline="\n")
-    print(f"log: {va.shown(LOG)}")
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text(va.scrub("\n".join(lines)) + "\n", encoding="utf-8", newline="\n")
+    print(f"log: {va.shown(log_path)}")
     return rc
 
 

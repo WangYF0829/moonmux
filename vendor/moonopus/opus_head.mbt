@@ -35,11 +35,13 @@ const OPUS_HEAD_FIXED_LEN : Int32 = 19
 /// 校验点（RFC 7845）：
 ///   * §5.1：最小长度 19、magic、版本字节 ≤ 15（≥16 视为不兼容大版本）、
 ///     声道数非 0；
-///   * §5.1.1.1：family 0 只允许 1/2 声道，且禁止携带映射表（恰长 19）；
+///   * §5.1.1.1：family 0 只允许 1/2 声道，且不携带映射表；
 ///   * §5.1.1.2：family 1 允许 1..8 声道；family 255 及保留值 2..254
 ///     按 255 处理（§5.1.1.3/§5.1.1.4），声道可为 1..255；
 ///   * §5.1.1：表长 = 21 + C；stream count 非 0；coupled ≤ stream；
 ///     M + N ≤ 255；映射下标 < M + N 或为 255（纯静音）。
+///   * §5.1：兼容次要版本可在已定义字段之后附加额外数据，故 ID 头允许
+///     尾随字节；只校验已定义字段，尾随数据忽略（不视为映射表）。
 fn parse_opus_head(packet : Bytes) -> Result[OpusHead, String] {
   if packet.length() < OPUS_HEAD_FIXED_LEN {
     return Err("OpusHead too short")
@@ -72,9 +74,8 @@ fn parse_opus_head(packet : Bytes) -> Result[OpusHead, String] {
     if channels != 1 && channels != 2 {
       return Err("family 0 allows only 1 or 2 channels")
     }
-    if packet.length() != OPUS_HEAD_FIXED_LEN {
-      return Err("family 0 forbids the channel mapping table")
-    }
+    // family 0 has no channel mapping table; any bytes after the 19-byte
+    // fixed part are permitted additional data (RFC 7845 §5.1).
     return Ok({
       channels,
       pre_skip,
@@ -89,7 +90,7 @@ fn parse_opus_head(packet : Bytes) -> Result[OpusHead, String] {
   if family == 1 && channels > 8 {
     return Err("family 1 allows only 1..8 channels")
   }
-  if packet.length() != OPUS_HEAD_FIXED_LEN + 2 + channels {
+  if packet.length() < OPUS_HEAD_FIXED_LEN + 2 + channels {
     return Err("bad channel mapping table length")
   }
   let stream_count = packet.unsafe_get(19).to_int()
@@ -129,6 +130,8 @@ fn parse_opus_head(packet : Bytes) -> Result[OpusHead, String] {
 ///
 /// 长度字段全部在无符号域与剩余字节数比较，先定界再转换，
 /// 避免恶意长度（如 0xFFFFFFFF）引发越界或超长循环。
+/// 注释表之后允许尾随零填充或未指定二进制数据（§5.2）；本解码器不保存
+/// 标签，仅校验并忽略该尾部。
 fn parse_opus_tags(packet : Bytes) -> Result[OpusTags, String] {
   if packet.length() < 16 {
     return Err("OpusTags too short")
@@ -180,8 +183,6 @@ fn parse_opus_tags(packet : Bytes) -> Result[OpusTags, String] {
     )
     pos += len
   }
-  if pos != packet.length() {
-    return Err("trailing bytes after comments")
-  }
+  // §5.2：注释表之后 MAY 有零填充或其它未指定数据；解码器忽略。
   Ok({ vendor, comments, })
 }

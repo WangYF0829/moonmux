@@ -326,8 +326,11 @@ fn moov_box(
 
 ///|
 /// Remux a single-stream Ogg Opus input to Opus-in-MP4. Returns the file
-/// bytes; the caller writes them. Every audio packet is validated by the
-/// RFC 6716 TOC duration parser (including code-3 frame count M = byte & 0x3F).
+/// bytes; the caller writes them. Every audio packet is validated by the full
+/// RFC 6716 packet validator (R1–R7: TOC, frame count/lengths, 120 ms limit,
+/// padding, CBR/VBR layout) and its duration comes from that parse; OpusHead
+/// and OpusTags are validated semantically by codec.parse_audio_header /
+/// parse_opus_tags (trailing OpusTags padding is accepted per RFC 7845 §5.2).
 pub fn remux_ogg_opus(ogg_data : Bytes) -> Result[Bytes, String] {
   let findings = @ogg.verify_bytes(ogg_data.exact_view())
   let mut first_err = ""

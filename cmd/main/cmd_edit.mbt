@@ -120,6 +120,9 @@ fn split_page_segments(
 
 ///|
 fn run_cat(inputs : Array[String], output : String) -> Int32 {
+  if reject_output_alias("cat", inputs, output) {
+    return 2
+  }
   let out = Buffer()
   let used : Array[UInt32] = []
   let mut next_new : UInt32 = 0x80000000U
@@ -191,9 +194,12 @@ fn run_cat(inputs : Array[String], output : String) -> Int32 {
     eprintln("moonmux: cat: generated output failed verification: " + err)
     return 1
   }
-  if !fs_put_bytes(output, result) {
-    eprintln("moonmux: cat: cannot write output: " + output)
-    return 2
+  match atomic_write_file(output, result, allow_overwrite=true) {
+    Ok(_) => ()
+    Err(msg) => {
+      eprintln("moonmux: cat: " + msg)
+      return 2
+    }
   }
   println(
     "cat: " +
@@ -211,6 +217,10 @@ fn run_cat(inputs : Array[String], output : String) -> Int32 {
 
 ///|
 fn run_split(input : String, outdir : String) -> Int32 {
+  if @fs.path_exists(win_path(strip_trailing_seps(outdir))) {
+    eprintln("moonmux: split: output directory already exists: " + outdir)
+    return 2
+  }
   let data = read_input_or_exit(input)
   let err = ogg_first_error(data)
   if err != "" {
@@ -225,43 +235,65 @@ fn run_split(input : String, outdir : String) -> Int32 {
     }
   }
   let (parts, _) = split_page_segments(pages, starts)
-  if @fs.path_exists(outdir) {
-    eprintln("moonmux: split: output directory already exists: " + outdir)
-    return 2
-  }
-  if !fs_make_dir_all(outdir) {
-    eprintln("moonmux: split: cannot create output directory: " + outdir)
-    return 2
-  }
-  let mut k = 0
-  while k < parts.length() {
-    let name = "part" + (k + 1).to_string() + ".ogg"
-    let bytes = if parts.length() == 1 {
-      data
-    } else {
-      page_slices_to_bytes(data, starts, ends, parts[k])
-    }
-    if !fs_put_bytes(join_path(outdir, name), bytes) {
-      eprintln("moonmux: split: cannot write " + join_path(outdir, name))
-      return 2
-    }
-    println("  " + name + ": " + parts[k].length().to_string() + " pages")
-    k = k + 1
-  }
-  println(
-    "split: " +
+  let summary = "split: " +
     input +
     " -> " +
     outdir +
     " (" +
     parts.length().to_string() +
-    " part(s))",
-  )
-  0
+    " part(s))"
+  // Stage every part in a sibling staging directory and publish the whole
+  // directory atomically (no-clobber, no partial output on failure).
+  match
+    atomic_publish_dir(outdir, fn(
+      staging : String,
+    ) -> Result[String, (Int32, String)] {
+      let mut k = 0
+      while k < parts.length() {
+        let name = "part" + (k + 1).to_string() + ".ogg"
+        let bytes = if parts.length() == 1 {
+          data
+        } else {
+          page_slices_to_bytes(data, starts, ends, parts[k])
+        }
+        let mut ok = true
+        @fs.write_bytes_to_file(win_path(join_path(staging, name)), bytes) catch {
+          _ => ok = false
+        }
+        if !ok {
+          return Err((2, "cannot write " + join_path(outdir, name)))
+        }
+        k = k + 1
+      }
+      Ok(summary)
+    }) {
+    Ok(s) => {
+      let mut k = 0
+      while k < parts.length() {
+        println(
+          "  part" +
+          (k + 1).to_string() +
+          ".ogg: " +
+          parts[k].length().to_string() +
+          " pages",
+        )
+        k = k + 1
+      }
+      println(s)
+      0
+    }
+    Err((code, msg)) => {
+      eprintln("moonmux: split: " + msg)
+      code
+    }
+  }
 }
 
 ///|
 fn run_extract(input : String, n : Int32, output : String) -> Int32 {
+  if reject_output_alias("extract", [input], output) {
+    return 2
+  }
   let data = read_input_or_exit(input)
   let err = ogg_first_error(data)
   if err != "" {
@@ -306,9 +338,12 @@ fn run_extract(input : String, n : Int32, output : String) -> Int32 {
     eprintln("moonmux: extract: extracted stream failed verification: " + err2)
     return 1
   }
-  if !fs_put_bytes(output, bytes) {
-    eprintln("moonmux: extract: cannot write output: " + output)
-    return 2
+  match atomic_write_file(output, bytes, allow_overwrite=true) {
+    Ok(_) => ()
+    Err(msg) => {
+      eprintln("moonmux: extract: " + msg)
+      return 2
+    }
   }
   println(
     "extract: stream " +
@@ -342,6 +377,9 @@ fn comment_key_lower(comment : String) -> String {
 
 ///|
 fn run_tag(input : String, output : String, edits : Array[String]) -> Int32 {
+  if reject_output_alias("tag", [input], output) {
+    return 2
+  }
   let data = read_input_or_exit(input)
   let err = ogg_first_error(data)
   if err != "" {
@@ -349,9 +387,12 @@ fn run_tag(input : String, output : String, edits : Array[String]) -> Int32 {
     return 1
   }
   if edits.length() == 0 {
-    if !fs_put_bytes(output, data) {
-      eprintln("moonmux: tag: cannot write output: " + output)
-      return 2
+    match atomic_write_file(output, data, allow_overwrite=true) {
+      Ok(_) => ()
+      Err(msg) => {
+        eprintln("moonmux: tag: " + msg)
+        return 2
+      }
     }
     println("tag: no edits; copied input to " + output)
     return 0
@@ -460,7 +501,11 @@ fn run_tag(input : String, output : String, edits : Array[String]) -> Int32 {
       comments.push(c)
     }
   }
-  let new_list : @codec.CommentList = { vendor: old_list.vendor, comments, }
+  let new_list : @codec.CommentList = {
+    vendor: old_list.vendor,
+    comments,
+    trailing: old_list.trailing,
+  }
   let new_packet = if is_opus {
     match @codec.encode_opus_tags(new_list) {
       Ok(b) => b
@@ -508,18 +553,33 @@ fn run_tag(input : String, output : String, edits : Array[String]) -> Int32 {
     } else {
       @ogg.PacketWriteEndInfo::NormalPacket
     }
-    writer.write_packet(payload, serial, info, p.absgp_page)
+    match writer.write_packet_checked(payload, serial, info, p.absgp_page) {
+      Ok(_) => ()
+      Err(e) => {
+        eprintln("moonmux: tag: internal writer error: " + e.describe())
+        return 1
+      }
+    }
     i = i + 1
   }
-  let out = writer.to_bytes()
+  let out = match writer.to_bytes_checked() {
+    Ok(b) => b
+    Err(e) => {
+      eprintln("moonmux: tag: internal writer error: " + e.describe())
+      return 1
+    }
+  }
   let err2 = ogg_first_error(out)
   if err2 != "" {
     eprintln("moonmux: tag: generated output failed verification: " + err2)
     return 1
   }
-  if !fs_put_bytes(output, out) {
-    eprintln("moonmux: tag: cannot write output: " + output)
-    return 2
+  match atomic_write_file(output, out, allow_overwrite=true) {
+    Ok(_) => ()
+    Err(msg) => {
+      eprintln("moonmux: tag: " + msg)
+      return 2
+    }
   }
   println(
     "tag: " +

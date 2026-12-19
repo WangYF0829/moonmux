@@ -12,13 +12,15 @@
 //   - 帧载荷 ≤1 字节走丢包隐藏（参考实现同式 len≤1 → PLC），本流程
 //     无 PLC，遇到 DTX/空帧直接 Err；
 //   - 无丢包、无乱序：包序即页序，逐包顺序解码。
+//   - 输出按 OpusHead output_gain 施加 Q7.8 dB 增益（RFC 7845 §5.1）后
+//     裁到 [-1, 1]。
 
 ///|
 /// 解码整个 .opus（Ogg Opus）字节流为 48 kHz 单声道 PCM。
 ///
 /// 跨帧状态（频域 CeltDecoderState + 时域 CeltSynthState）在流内延续，
-/// 每条流独立初始化。返回的样本已按 pre-skip 截头，尚未按 granulepos
-/// 截尾（与逐包全量解码一致）。
+/// 每条流独立初始化。返回的样本已按 pre-skip 截头、按末页 granulepos
+/// 截尾，并应用 OpusHead 的 output_gain。
 pub fn decode_opus_pcm(data : Bytes) -> Result[Array[Double], String] {
   let stream = match open_opus(data) {
     Ok(s) => s
@@ -92,14 +94,24 @@ pub fn decode_opus_pcm(data : Bytes) -> Result[Array[Double], String] {
     return Err("pre-skip \{skip} 超过解码总长 \{pcm.length()}")
   }
   // 有效输出 = 末页 granule − pre-skip（RFC 7845 §4.3：granule 即
-  // 48 kHz 总样本位置）；granule 超出实解长度说明容器与载荷不自洽，拒绝
-  let end = (stream.granule() - skip.to_int64()).to_int()
-  if end < 0 {
-    return Err("granule \{stream.granule()} 小于 pre-skip \{skip}")
+  // 48 kHz 总样本位置）；granule 超出实解长度说明容器与载荷不自洽，拒绝。
+  //
+  // 本地补丁（moonmux vendor，见 vendor/README.md）：校验全程留在 Int64。
+  // 上游先把 (granule - pre_skip) 转成 Int32 再比较，2^32+312 会截断回 312、
+  // 2^32+24312 会截断回 24000 而“校验通过”并静默输出 0 帧/错误短帧。
+  let granule = stream.granule()
+  let skip64 = skip.to_int64()
+  if granule < skip64 {
+    return Err("granule \{granule} 小于 pre-skip \{skip}")
   }
-  if end > pcm.length() - skip {
-    return Err("granule \{stream.granule()} 超出实解总长 \{pcm.length()}")
+  let end64 = granule - skip64
+  let decoded64 = (pcm.length() - skip).to_int64()
+  if end64 > decoded64 {
+    return Err(
+      "granule \{granule} 超出可输出帧数 \{decoded64}（pre-skip \{skip} 之后最大 \{decoded64} 帧）",
+    )
   }
+  let end = end64.to_int()
   let out = Array::make(end, 0.0)
   // celt_sig 域换算（参考实现 arch.h：CELT_SIG_SCALE = 32768.f，
   // SIG2RES(a) = a/32768、RES2FLOAT(a) = a）：RFC 的综合公式（IMDCT、
@@ -107,8 +119,21 @@ pub fn decode_opus_pcm(data : Bytes) -> Result[Array[Double], String] {
   // 32768」；opus_decode_float 在 API 边界除以 32768 得到 [-1,1] 的
   // 浮点 PCM。此处同口径换算，状态（hist/pending/deemph_mem）仍留在
   // celt_sig 域跨帧延续，只对最终输出换算。
-  for i in 0..<end {
-    out[i] = pcm[skip + i] / 32768.0
+  //
+  // 本地补丁（moonmux vendor）：按 RFC 7845 §5.1 应用 OpusHead 的
+  // output_gain（Q7.8 dB，sample *= 10^(gain / (20 * 256))），再裁到
+  // [-1, 1]。gain 为 0 时保持原路径，输出与上游逐位一致。
+  let gain_q78 = stream.output_gain()
+  if gain_q78 == 0 {
+    for i in 0..<end {
+      out[i] = pcm[skip + i] / 32768.0
+    }
+  } else {
+    let gain = @math.pow(10.0, gain_q78.to_double() / (20.0 * 256.0))
+    for i in 0..<end {
+      let v = pcm[skip + i] / 32768.0 * gain
+      out[i] = if v > 1.0 { 1.0 } else if v < -1.0 { -1.0 } else { v }
+    }
   }
   Ok(out)
 }

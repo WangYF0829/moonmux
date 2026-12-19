@@ -1,0 +1,19 @@
+PASS crc_upstream_vectors  b'==!' -> 0x9f858776; 58-byte page -> 0x3d4e946d; first 27 bytes -> 0x7b374db8
+PASS crc_bitwise_vs_table_and_incremental  40 deterministic inputs: bitwise == table; incremental == one-shot
+PASS writer_lacing  lacing for lengths 0..65030; 0-byte -> [0]; multiples of 255 end with 0; packets concatenate
+PASS writer_page_layout_crc_and_roundtrip  29-byte BOS|EOS page; header fields at RFC offsets; stored CRC; granule -1; parser round-trip
+PASS zero_length_and_255_multiple_packets  lacing [0,255,0,255,255,0,0,1,0]; 0, 255, 510, 0, 1, 0-byte packets; 9 segments; 766 payload bytes
+PASS cross_page_packet_granule_and_flags  775-byte packet spans pages 0..2; page granules [1,-1,42]; B and C end on page 2 and both report granule 42
+PASS max_page_255_segments_and_max_payload  255 one-byte packets on one page (537 bytes); 65025-byte payload page (65307 = RFC max) + 65030-byte continuation packet ending with granule 77
+PASS interleaved_and_chained_streams  grouped: 5 interleaved pages -> 2 streams / 7 packets; chained: 2+2 pages -> 2 sequential streams / 5 packets
+PASS late_bos_after_data_page_in_grouped_streams  late BOS for a new stream after a data page while an earlier stream is open -> error late_bos; all-BOS-first grouped and chained stay valid
+PASS empty_page_and_empty_stream_pages  zero-segment middle page with granule -1 is valid and completes no packet; BOS|EOS zero-segment page is a complete stream with 0 packets
+PASS bad_crc_and_bad_version_quarantine_pages  bad CRC and version=1 pages are reported in pages[] with error codes but quarantined (admissible=false); no streams/packets
+PASS truncated_page_keeps_earlier_pages  last page cut by 5 bytes: earlier page kept; errors=[truncated_payload, missing_eos]; finding carries expected/available counts
+PASS truncated_header_and_segment_table  OggS candidate shorter than 27 bytes -> truncated_header; cut segment table -> truncated_segment_table; no page record either way
+PASS junk_trailing_leading_between_and_non_ogg  trailing junk => warning only (--check OK, --strict FAIL); leading/skipped junk => warning + shifted offsets; junk-only/empty => errors
+PASS reserved_flags_granule_warnings_and_reserved_page  reserved flag bit => error but page assembled; granule anomalies => warnings only (--check OK, --strict FAIL)
+PASS sequence_gap_out_of_order_and_bos_eos_rules  sequence gap/out-of-order, missing BOS/EOS, duplicate BOS and page-after-EOS: expected codes, offsets, flags and stream state
+PASS continuation_mismatches_and_unfinished_packet  missing/unexpected continued flag and EOS with an unfinished packet: complete packets kept, orphans carry full sha256/length
+PASS hex_helper_and_json_stability  decode_hex accepts 0x/spaces/colons; JSON round-trips and serializes deterministically
+selftest: 18 passed, 0 failed

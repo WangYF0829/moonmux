@@ -24,18 +24,86 @@ fn content_samples_of_granule(granule : Int64, pre_skip : Int64) -> Int64 {
 }
 
 ///|
-/// (pre_skip, sample_rate) for the first audio header in `packets`.
-fn ogg_time_params(
+fn bytes_view_has_prefix(data : BytesView, prefix : Bytes) -> Bool {
+  if data.length() < prefix.length() {
+    return false
+  }
+  let mut i = 0
+  while i < prefix.length() {
+    if data[i].to_int() != prefix[i].to_int() {
+      return false
+    }
+    i = i + 1
+  }
+  true
+}
+
+///|
+/// True if the packet begins with a codec identification-header magic
+/// ("OpusHead" or Vorbis "\x01vorbis").
+fn looks_like_audio_header(data : Bytes) -> Bool {
+  if bytes_view_has_prefix(data.exact_view(), b"OpusHead") {
+    return true
+  }
+  if data.length() >= 7 && data[0].to_int() == 1 {
+    return bytes_view_has_prefix(data.exact_view(start=1), b"vorbis")
+  }
+  false
+}
+
+///|
+/// Real time base `(pre_skip, sample_rate)` for one logical stream, from its
+/// first packet (the identification header).
+///
+/// A packet whose bytes begin with an OpusHead/Vorbis-ID magic is a real
+/// codec header: if it cannot be parsed, that is a hard error and `seek` must
+/// not silently fall back to a millisecond time base. Synthetic Ogg fixtures
+/// whose first packet has no codec magic use granule units as milliseconds
+/// (`pre_skip=0, rate=1000`), which is only a read-only lookup convention.
+fn stream_time_params(first : Bytes) -> Result[(Int64, Int64), String] {
+  if looks_like_audio_header(first) {
+    match @codec.parse_audio_header(first.exact_view()) {
+      Ok(Some(h)) => {
+        let rate = h.sample_rate().to_int64()
+        if rate <= 0L {
+          return Err("invalid sample rate " + rate.to_string())
+        }
+        Ok((h.pre_skip().to_int64(), rate))
+      }
+      Ok(None) =>
+        Err(
+          "first packet looks like a codec header but is not a recognized OpusHead or Vorbis ID",
+        )
+      Err(e) => Err("codec header: " + e.describe())
+    }
+  } else {
+    Ok((0L, 1000L))
+  }
+}
+
+///|
+/// Per-logical-stream time bases for the first packet of each serial, in
+/// first-seen order. Each stream keeps its own pre-skip and sample rate.
+fn seek_stream_time_params(
   packets : Array[@ogg.Packet],
-) -> Result[(Int64, Int64), String] {
-  if packets.length() == 0 {
-    return Err("no packets")
+) -> Result[(Array[UInt32], Array[Int64], Array[Int64]), String] {
+  let serials : Array[UInt32] = []
+  let pres : Array[Int64] = []
+  let rates : Array[Int64] = []
+  for pkt in packets {
+    if index_of_u32(serials, pkt.stream_serial) < 0 {
+      match stream_time_params(pkt.data) {
+        Ok((pre, rate)) => {
+          serials.push(pkt.stream_serial)
+          pres.push(pre)
+          rates.push(rate)
+        }
+        Err(msg) =>
+          return Err("stream " + pkt.stream_serial.to_string() + ": " + msg)
+      }
+    }
   }
-  match @codec.parse_audio_header(packets[0].data.exact_view()) {
-    Ok(Some(h)) => Ok((h.pre_skip().to_int64(), h.sample_rate().to_int64()))
-    Ok(None) => Err("first packet is not OpusHead or Vorbis ID")
-    Err(e) => Err("codec header: " + e.describe())
-  }
+  Ok((serials, pres, rates))
 }
 
 ///|
@@ -79,34 +147,54 @@ fn run_seek(input : String, target_ms : Int64, segment : Int32) -> Int32 {
       return 1
     }
   }
-  // Codec headers give the real time base. Synthetic Ogg fixtures have no
-  // Opus/Vorbis header; for them treat granule units as milliseconds so that
-  // `seek` can still locate pages by granule (the read-only lookup does not
-  // need to decode anything).
-  let (pre_skip, rate) = match ogg_time_params(packets) {
+  // Codec headers give each logical stream's real time base. Malformed real
+  // headers are a hard error (never fall back to milliseconds); only
+  // synthetic fixtures without any codec magic use millisecond granule units.
+  // Multi-stream (grouped) parts keep a separate previous-granule history and
+  // time base per serial so granules from different streams are never mixed.
+  let (stream_serials, pre_skips, rates) = match
+    seek_stream_time_params(packets) {
     Ok(x) => x
-    Err(_) => (0L, 1000L)
+    Err(msg) => {
+      eprintln("moonmux: seek: " + msg)
+      return 1
+    }
   }
-  let mut prev_g = 0L
+  let hist_serials : Array[UInt32] = []
+  let prev_gs : Array[Int64] = []
   let mut chosen = part[0]
   let mut chosen_start_ms = 0L
   let mut chosen_granule = 0L
+  let mut has_chosen = false
   let mut i = 0
   while i < part.length() {
     let pi = part[i]
     let p = pages[pi]
-    let start_ms = content_ms_of_granule(prev_g, pre_skip, rate)
+    let mut hi = index_of_u32(hist_serials, p.serial)
+    if hi < 0 {
+      hist_serials.push(p.serial)
+      prev_gs.push(0L)
+      hi = hist_serials.length() - 1
+    }
+    let ti = index_of_u32(stream_serials, p.serial)
+    let pre_skip = if ti >= 0 { pre_skips[ti] } else { 0L }
+    let rate = if ti >= 0 { rates[ti] } else { 1000L }
+    let start_ms = content_ms_of_granule(prev_gs[hi], pre_skip, rate)
     if start_ms <= target_ms {
-      chosen = pi
-      chosen_start_ms = start_ms
-      chosen_granule = prev_g
+      // Pick the eligible page with the latest start time (ties: later in
+      // physical order). Monotonic single-stream files behave as before; on
+      // interleaved grouped streams this keeps the reported time/granule
+      // consistent with the chosen page's own stream.
+      if !has_chosen || start_ms >= chosen_start_ms {
+        chosen = pi
+        chosen_start_ms = start_ms
+        chosen_granule = prev_gs[hi]
+        has_chosen = true
+      }
     }
-    let end_g = if p.granule_position >= 0L {
-      p.granule_position
-    } else {
-      prev_g
+    if p.granule_position >= 0L {
+      prev_gs[hi] = p.granule_position
     }
-    prev_g = end_g
     i = i + 1
   }
   println(
@@ -139,6 +227,9 @@ fn run_chop(
   start_ms : Int64,
   end_ms : Int64,
 ) -> Int32 {
+  if reject_output_alias("chop", [input], output) {
+    return 2
+  }
   let data = read_input_or_exit(input)
   let err = ogg_first_error(data)
   if err != "" {
@@ -353,9 +444,12 @@ fn run_chop(
     eprintln("moonmux: chop: generated output failed verification: " + err2)
     return 1
   }
-  if !fs_put_bytes(output, result) {
-    eprintln("moonmux: chop: cannot write output: " + output)
-    return 2
+  match atomic_write_file(output, result, allow_overwrite=true) {
+    Ok(_) => ()
+    Err(msg) => {
+      eprintln("moonmux: chop: " + msg)
+      return 2
+    }
   }
   let last_ng = if is_opus {
     let c = content_samples_of_granule(pages[b].granule_position, pre_skip)

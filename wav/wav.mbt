@@ -69,7 +69,11 @@ pub(all) struct WavFile {
   spec : WavSpec
   /// Raw interleaved sample bytes of the first `data` chunk.
   data : Bytes
-  /// Number of sample frames (samples per channel).
+  /// Number of sample frames (samples per channel), derived from `data` by
+  /// the parser and every constructor. Because `WavFile` is `pub(all)`, a
+  /// hand-built record can carry a stale `frames` value; prefer
+  /// `checked_frames()` (validated) or `sample_count()` (derived from
+  /// `data`) when the record did not come from this library's constructors.
   frames : Int32
   /// Container bytes per sample (`block_align / channels`); 4 for 24-in-4.
   bytes_per_sample : Int32
@@ -282,6 +286,13 @@ fn read_fmt_chunk(
   if channels == 0 {
     raise WavFailure::Failure(WavError::ZeroChannels)
   }
+  // nBlockAlign must be a whole multiple of nChannels: otherwise the
+  // per-channel container width (and therefore the frame count) is undefined.
+  // Reject instead of silently rounding down with integer division.
+  // Keep hound's `SampleBitsExceedContainer` precedence for cases such as
+  // block_align < channels (bytes_per_sample == 0): the old error is more
+  // specific about the impossible bit depth, and the divisibility error still
+  // catches non-multiple layouts whose bits fit the rounded-down container.
   let bytes_per_sample = block_align / channels
   // bits_per_sample may be smaller than the container (24-in-4), but never
   // larger. (hound: `Some(bits) > bytes.checked_mul(8)`; bytes is u16 so a
@@ -289,6 +300,11 @@ fn read_fmt_chunk(
   if bits_per_sample > bytes_per_sample * 8 {
     raise WavFailure::Failure(
       WavError::SampleBitsExceedContainer(bits_per_sample, bytes_per_sample * 8),
+    )
+  }
+  if block_align % channels != 0 {
+    raise WavFailure::Failure(
+      WavError::BlockAlignNotMultipleOfChannels(block_align, channels),
     )
   }
   // nAvgBytesPerSec is redundant but validated, exactly like hound's
@@ -530,9 +546,40 @@ pub fn WavFile::block_align(self : WavFile) -> Int32 {
 }
 
 ///|
-/// Number of interleaved sample values in `data`: `frames * channels`.
+/// Number of interleaved sample values, derived from `data` via the validated
+/// layout (`checked_sample_count`) rather than from the public `frames` field.
+/// For records built by the parser/constructors this equals `frames *
+/// channels`; for a hand-built record with a stale `frames` it still reports
+/// the count implied by `data`.
 pub fn WavFile::sample_count(self : WavFile) -> Int32 {
-  self.frames * self.spec.channels
+  match checked_sample_count(self, self.spec.sample_format) {
+    Ok(n) => n
+    Err(_) =>
+      if self.bytes_per_sample > 0 {
+        self.data.length() / self.bytes_per_sample
+      } else {
+        0
+      }
+  }
+}
+
+///|
+/// Validated frame count derived from `data` and the declared layout. This
+/// does not trust the public `frames` field, so it can be used to cross-check
+/// a `WavFile` record constructed outside the library constructors.
+pub fn WavFile::checked_frames(self : WavFile) -> Result[Int32, WavError] {
+  let format = self.spec.sample_format
+  let count = match checked_sample_count(self, format) {
+    Ok(n) => n
+    Err(e) => return Err(e)
+  }
+  if self.spec.channels < 1 {
+    return Err(WavError::InvalidChannelCount(self.spec.channels))
+  }
+  if count % self.spec.channels != 0 {
+    return Err(WavError::DataNotMultipleOfChannels)
+  }
+  Ok(count / self.spec.channels)
 }
 
 ///|

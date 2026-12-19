@@ -13,14 +13,26 @@
 //     string : UTF-8 "KEY=VALUE"
 //   (Vorbis only) framing bit byte with bit 0 set.
 //
+// After an OpusTags comment list, RFC 7845 §5.2 allows zero padding or other
+// unspecified binary data. If the least-significant bit of the first such
+// byte is 1, editors SHOULD preserve it; if it is 0, it MAY be treated as
+// padding and truncated or discarded. `CommentList.trailing` keeps this tail
+// verbatim (including zero padding) so that parse -> encode and the `tag`
+// rewrite preserve it byte-for-byte. Vorbis comment headers have no trailing
+// data: their framing bit is followed by the end of the packet.
+//
 // This layer is intentionally strict about structural lengths and UTF-8; it
 // does not validate the key/value semantics on read (only on write).
 
 ///|
 /// A decoded comment header: vendor string plus "KEY=VALUE" user comments.
+/// For OpusTags, `trailing` holds the opaque bytes after the comment list
+/// (RFC 7845 §5.2: zero padding or unspecified data); it is empty for Vorbis
+/// comment headers and is re-emitted verbatim by `encode_opus_tags`.
 pub(all) struct CommentList {
   vendor : String
   comments : Array[String]
+  trailing : Bytes
 }
 
 ///|
@@ -100,21 +112,23 @@ fn parse_comment_block(
     }
     pos = pos + 1
   }
-  Ok(({ vendor, comments, }, pos))
+  Ok(({ vendor, comments, trailing: b"", }, pos))
 }
 
 ///|
 /// Parse an OpusTags packet (`OpusTags` header + comment list).
+///
+/// Any bytes following the comment list are accepted as `trailing` (RFC 7845
+/// §5.2 permits zero padding or other binary data there); they are kept so
+/// that rewriting the tags can preserve them.
 pub fn parse_opus_tags(packet : BytesView) -> Result[CommentList, CodecError] {
   if !tag_at(packet, 0, "OpusTags") {
     return Err(BadMagic("OpusTags"))
   }
   match parse_comment_block(packet, 8, false, "OpusTags") {
     Ok((list, end)) => {
-      if end != packet.length() {
-        return Err(InvalidData("trailing bytes after OpusTags comment list"))
-      }
-      Ok(list)
+      let trailing = slice_bytes_copy(packet, end, packet.length())
+      Ok({ vendor: list.vendor, comments: list.comments, trailing, })
     }
     Err(e) => Err(e)
   }
@@ -194,20 +208,28 @@ fn write_comment_block(
 }
 
 ///|
-/// Serialize an OpusTags packet.
+/// Serialize an OpusTags packet: header, vendor, comments, then
+/// `list.trailing` verbatim (RFC 7845 §5.2 padding / unspecified tail).
 pub fn encode_opus_tags(list : CommentList) -> Result[Bytes, CodecError] {
   let buf = Buffer()
   let magic = @utf8.encode("OpusTags")
   buf.write_bytesview(magic.exact_view())
   match write_comment_block(buf, list, "OpusTags") {
-    Ok(_) => Ok(buf.to_bytes())
+    Ok(_) => {
+      buf.write_bytesview(list.trailing.exact_view())
+      Ok(buf.to_bytes())
+    }
     Err(e) => Err(e)
   }
 }
 
 ///|
-/// Serialize a Vorbis comment header (with the framing byte).
+/// Serialize a Vorbis comment header (with the framing byte). Vorbis comment
+/// headers cannot carry trailing data; a non-empty `list.trailing` is rejected.
 pub fn encode_vorbis_comment(list : CommentList) -> Result[Bytes, CodecError] {
+  if list.trailing.length() != 0 {
+    return Err(InvalidData("Vorbis comment header cannot carry trailing data"))
+  }
   let buf = Buffer()
   buf.write_byte((3 : Byte))
   let magic = @utf8.encode("vorbis")

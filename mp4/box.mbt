@@ -91,8 +91,11 @@ fn fourcc_at(data : Bytes, off : Int32) -> String {
 
 ///|
 /// A top-level / child box header: tag, body start, box end. The size field
-/// is validated against `limit`; a size of 1 reads the 64-bit largesize, and
-/// a size of 0 means "to end of container". Returns `(tag, body_start, end)`.
+/// is validated against `limit` in Int64 before any conversion, so a size
+/// that would wrap an Int32 past the container end is rejected instead of
+/// yielding a negative or out-of-range end. A size of 1 reads the 64-bit
+/// largesize, and a size of 0 means "to end of container".
+/// Returns `(tag, body_start, end)`.
 priv struct BoxSpan {
   tag : String
   body : Int32
@@ -105,30 +108,40 @@ fn read_box_span(
   off : Int32,
   limit : Int32,
 ) -> Result[BoxSpan, String] {
-  if off + 8 > limit {
+  if off < 0 || limit < off || limit > data.length() {
+    return Err("box header offset out of bounds")
+  }
+  let off64 = off.to_int64()
+  let limit64 = limit.to_int64()
+  if limit64 - off64 < 8L {
     return Err("truncated box header")
   }
   let raw_size = be32_at(data, off)
   let tag = fourcc_at(data, off + 4)
-  let mut size = raw_size
-  let mut body = off + 8
+  // Box sizes are unsigned 32-bit on the wire; widen before comparing.
+  let mut size = raw_size.to_int64() & 0xFFFFFFFFL
+  let mut body = off64 + 8L
   if raw_size == 1 {
-    if off + 16 > limit {
+    if limit64 - off64 < 16L {
       return Err("truncated 64-bit box size")
     }
     let big = be64_at(data, off + 8)
-    if big < 0L || big > 2147483647L {
+    if big < 16L {
       return Err("box size out of range: " + tag)
     }
-    size = big.to_int()
-    body = off + 16
+    size = big
+    body = off64 + 16L
   } else if raw_size == 0 {
-    size = limit - off
+    size = limit64 - off64
+  } else if size < 8L {
+    return Err("box size out of range: " + tag)
   }
-  if size < body - off || off + size > limit {
+  // `size` is non-negative here, so `size > limit - off` cannot overflow and
+  // also bounds the end offset by the container (which is <= data.length()).
+  if size < body - off64 || size > limit64 - off64 {
     return Err("box '" + tag + "' exceeds its container")
   }
-  Ok({ tag, body, end: off + size, })
+  Ok({ tag, body: body.to_int(), end: (off64 + size).to_int(), })
 }
 
 ///|
@@ -150,6 +163,8 @@ fn walk_boxes(
       Ok(_) => ()
       Err(e) => return Err(e)
     }
+    // read_box_span guarantees a box is at least 8 bytes and ends at or
+    // before `end`, so `off` strictly increases and the loop terminates.
     off = span.end
   }
   Ok(())

@@ -22,4 +22,6 @@ PASS neg mux missing packet file            exit=2
 PASS neg demux one arg                      exit=2
 PASS neg mux three args                     exit=2
 
-RESULT: PASS (13 round-trips + 9 negative cases)
+COUNTS: commands=115 assertions=1456 expected_commands=115 expected_assertions=1456
+
+RESULT: PASS (13 round-trips + 10 negative cases; 1456 assertions, 115 commands)

@@ -1,0 +1,9 @@
+import {
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/encoding/base64",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/math",
+}
+
+// 本地补丁（moonmux vendor）：上游 moon.pkg 的 wasm-gc link/export 选项与
+// 本地 workspace 的 native 构建不兼容，复制时移除；导入列表保持上游不变。

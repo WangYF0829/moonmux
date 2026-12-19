@@ -8,9 +8,19 @@
 //   12..16 input sample rate (u32; informational)
 //   16..18 output gain (i16, Q7.8 dB)
 //   18     channel mapping family (u8)
-//   if family == 0: no further fields; channels must be 1 or 2
+//   if family == 0: no further fields on the wire; channels must be 1 or 2
+//                   (the implicit mapping [0] / [0,1] is materialized in the
+//                   returned `channel_mapping`)
 //   else: 19 stream count (u8), 20 coupled count (u8),
 //         21..21+channels channel mapping bytes
+//
+// Channel mapping validation (RFC 7845 §5.1.1): family 0 allows only 1 or 2
+// channels; family 1 allows 1..8 channels; every non-zero family needs a
+// non-zero stream count, coupled_count <= stream_count,
+// stream_count + coupled_count <= 255, and each mapping byte either below
+// stream_count + coupled_count or the special value 255 (pure silence).
+// Trailing bytes after the defined fields are tolerated as permitted
+// additional data of a compatible future minor version (RFC 7845 §5.1).
 //
 // No decoding is performed; this is pure header metadata.
 
@@ -27,7 +37,10 @@ pub(all) struct OpusHead {
   mapping_family : Int32
   stream_count : Int32
   coupled_count : Int32
-  /// Empty for mapping family 0; otherwise one value per channel.
+  /// Materialized channel mapping (one value per channel). For mapping family
+  /// 0 this is the implicit identity mapping `[0]` (mono) or `[0, 1]`
+  /// (stereo), per RFC 7845 §5.1.1.1; for other families it holds the
+  /// mapping table bytes from the header. 255 means a silent channel.
   channel_mapping : Array[Int32]
 }
 
@@ -81,6 +94,14 @@ pub fn parse_opus_head(packet : BytesView) -> Result[OpusHead, CodecError] {
     })
   }
   // Mapping family != 0: stream count, coupled count, mapping table.
+  if mapping_family == 1 && channels > 8 {
+    return Err(
+      InvalidData(
+        "OpusHead: mapping family 1 allows at most 8 channels, got " +
+        channels.to_string(),
+      ),
+    )
+  }
   if n < 21 + channels {
     return Err(TooShort("OpusHead channel mapping table"))
   }
@@ -96,6 +117,15 @@ pub fn parse_opus_head(packet : BytesView) -> Result[OpusHead, CodecError] {
         coupled_count.to_string() +
         " exceeds stream count " +
         stream_count.to_string(),
+      ),
+    )
+  }
+  if stream_count + coupled_count > 255 {
+    return Err(
+      InvalidData(
+        "OpusHead: stream count + coupled count " +
+        (stream_count + coupled_count).to_string() +
+        " exceeds 255",
       ),
     )
   }
