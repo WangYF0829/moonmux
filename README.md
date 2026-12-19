@@ -16,8 +16,9 @@ WAV 层来自 [ruuda/hound](https://github.com/ruuda/hound)（Apache-2.0）；�
 
 ## 当前状态（2026-12-19，v0.10.1 已发布）
 
-已发布到 mooncakes：`WangYF0829/moonmux@0.10.1`（`moon add WangYF0829/moonmux@0.10.1`）；
-GitHub：<https://github.com/WangYF0829/moonmux>（`master`，匿名提交）。
+已发布到 mooncakes：`WangYF0829/moonmux@0.10.1`（`moon add WangYF0829/moonmux@0.10.1`；
+2026-12-19，Latest）；GitHub：<https://github.com/WangYF0829/moonmux>（`master`，匿名提交），
+release：<https://github.com/WangYF0829/moonmux/releases/tag/v0.10.1>。
 `v0.10.1` 是 2026-12-19 审查修复版；旧版 `v0.10.0` 已发布包/tag/release 与
 mooncakes 0.2.0–0.9.9 仍按历史保留（旧 GitHub tags/releases 已于 2026-12-18 清理）。
 

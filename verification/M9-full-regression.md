@@ -237,6 +237,13 @@ cmd/main 5；2026-12-18 基线 143）；`verify_ogg_cli` 46 调用 / 5383 断言
 > `pipeline/` 直接导入子包。发布 dry-run 解压包 `moon check` 只使用缓存
 > `moonbitlang/x`，解压包 `moon tree` 仅剩 `moonbitlang/x`；消费者不再回退未打补丁的
 > registry 解码器。**0.10.1 是本修复第一次真正随发布包交付的版本；0.10.0 保持历史。**
+>
+> **发布验证（2026-12-19）**：`moon publish` 返回 `Server status: 200 OK`；`moon view
+> WangYF0829/moonmux` 显示 `Latest: 0.10.1`、`Published: 2026-12-19T07:33:24Z`；
+> 在全新临时项目中 `moon add WangYF0829/moonmux@0.10.1` 后 `moon tree` 只显示
+> `WangYF0829/moonmux@0.10.1 → moonbitlang/x@0.5.10`（不再有 `LL728/*`），
+> 且导入 `WangYF0829/moonmux/pipeline` 的 `moon check --deny-warn --target native`
+> 通过。发布包 dry-run 解压检查只加载缓存 `moonbitlang/x`。
 
 > **本机 MSVC 环境说明（2026-12-19）**：直接调用 `moon test` 时，本机曾出现
 > `cl.exe error D8050`（`/Z7` 调试记录写入失败）与 `D8018`（链接器响应文件创建失败）；
