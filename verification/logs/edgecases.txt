@@ -21,6 +21,6 @@ exe: _build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exe
   - 8 类坏输入 × 14 条命令 = 112 次：verify 全部 exit 1 且 JSON 报 ok=false/errors>0；写/变换命令全部 exit 1/2、无输出且 stderr 有错误说明；只读 info/dump/seek/tags 不崩溃（Ogg 截断/坏首页与旧工具一样可读合法前缀时 rc=0 但 stdout 必须是有效 JSON/结果行，rc=1/2 时 stderr 非空，由 verify 给出严格失败）
   - mux 缺失目录/缺失 manifest/坏 manifest、demux 已有目录：通过
 
-边界/负例验证结束：断言 628 条，命令调用 304 次，耗时 7.6s
+边界/负例验证结束：断言 628 条，命令调用 304 次，耗时 6.0s
 COUNTS: commands=304 assertions=628 expected_commands=304 expected_assertions=628
 RESULT: PASS（边界/负例/回归补充测试）

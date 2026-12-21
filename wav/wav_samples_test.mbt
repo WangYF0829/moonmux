@@ -1,5 +1,6 @@
 // Sample-driven verification of the WAV reader against the pinned hound
-// 3.5.1 test corpus (reference/hound-src/testsamples, Apache-2.0).
+// 3.5.1 test corpus (reference/hound-src/testsamples, Apache-2.0; bundled license:
+// LICENSES/ruuda-hound-Apache-2.0.txt).
 //
 // Every fixture is parsed from testdata/wav/ (a byte-identical copy) and
 // checked field by field against the independent oracle output in

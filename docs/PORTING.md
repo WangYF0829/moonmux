@@ -1,11 +1,17 @@
 # 移植台账
 
-本文件记录移植行为与上游实现的对应关系。上游快照与许可证在 `reference/`；精确提交与
-压缩包哈希在 `reference/SOURCES.json`。
+本文件记录移植行为与上游实现的对应关系。上游快照在 `reference/`（不随发布包分发）；
+精确提交与压缩包哈希在 `reference/SOURCES.json`。**随发布包分发的第三方许可证全文在
+`LICENSES/`**：`LICENSES/RustAudio-ogg-BSD-3-Clause.txt`（BSD-3-Clause）与
+`LICENSES/ruuda-hound-Apache-2.0.txt`（Apache-2.0），并在 `NOTICE`、`THIRD_PARTY.md`
+与移植源码文件头完整保留版权声明、许可条件与免责声明。
 
 ## Ogg —— 来自 RustAudio/ogg 0.9.1（BSD-3-Clause）
 
 上游文件：`reference/ogg-src/src/{crc.rs,reading.rs,writing.rs,lib.rs}`。
+随包许可证：`LICENSES/RustAudio-ogg-BSD-3-Clause.txt`；完整版权声明、BSD-3-Clause
+条件与免责声明同时内联在 `THIRD_PARTY.md`、`NOTICE` 与 `ogg/*.mbt` 源码头。
+移植文件头不得删除该许可块。
 
 | 上游（Rust） | 本仓库（MoonBit） | 说明 |
 |---|---|---|
@@ -45,6 +51,8 @@
 ## WAV —— 来自 ruuda/hound 3.5.1（Apache-2.0）
 
 上游文件：`reference/hound-src/src/{lib.rs,read.rs,write.rs}`。
+随包许可证：`LICENSES/ruuda-hound-Apache-2.0.txt`（与根 `LICENSE` 同为 Apache-2.0）；
+`wav/wav.mbt`、`wav/write.mbt`、`wav/error.mbt` 文件头保留 hound 的版权与 Apache-2.0 声明。
 
 | 上游（Rust） | 本仓库（MoonBit） | 说明 |
 |---|---|---|

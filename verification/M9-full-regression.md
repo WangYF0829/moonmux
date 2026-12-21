@@ -140,9 +140,9 @@ mp4 18、pipeline 9、cli 16、cmd/main 5））；但申报书中的上述库级
 ## 6. 全量回归门禁（每次改动后必跑）
 
 `tools/verify_all.py` 的 **13 项**（2026-12-18 的 10 阶段实测 PASS、397.4 s；2026-12-19 修复后
-改为 13 项；**v0.10.1 最终实测 2026-12-19 15:13:36–15:32:31：13/13 PASS、总耗时 1029.6 s**
-（此前修复版一次高负载实测 1792.4 s）；耗时主要受纯 MoonBit Vorbis 解码与本机负载影响，
-约 10–30 分钟；脚本已放宽单命令超时）：
+改为 13 项；**v0.10.2 最终实测 2026-12-21 20:11:32–20:31:54：13/13 PASS、总耗时 1154.2 s**
+（v0.10.1 一次 1029.6 s、修复版一次高负载 1792.4 s）；耗时主要受纯 MoonBit Vorbis 解码与
+本机负载影响，约 10–30 分钟；脚本已放宽单命令超时）：
 
 | # | 阶段 / 项 | 结果 |
 |---|---|---|
@@ -199,13 +199,14 @@ $moon = '<workspace>\.mooninstall\extracted\bin\moon.exe'
 
 ## 8. 2026-12-19 审查修复记录（实测结果）
 
-依据《moonmux 功能实现情况审查报告》（A/B/C/V 类）的修复已合入工作树；v0.10.1 另完成
-vendored 解码器子包化。**v0.10.1 最终实测（2026-12-19 15:13:36–15:32:31）：
-`moon fmt --check`/`moon check --deny-warn`/`moon test`（183/183，746.4 s）/
-`moon build` 全部 PASS；`verify_all.py` 13/13 PASS、1029.6 s**（acceptance 205/479
-174.8 s；edgecases 304/628 7.7 s；realworld 62/84 90.1 s；ogg_cli 46/5383、
-demux_mux 115/1456、WAV oracle 16/16、fuzz 6/6、roundtrip 14/14、Ogg oracle 自检 18/18；
-日志均为最终重跑产物；此前高负载一次 1792.4 s）。以下为修复项与对应验证位置：
+依据《moonmux 功能实现情况审查报告》（A/B/C/V 类）的修复已合入工作树；v0.10.1 完成
+vendored 解码器子包化；v0.10.2 完成随包许可证合规修复。**v0.10.2 最终实测
+（2026-12-21 20:11:32–20:31:54）：`moon fmt --check`/`moon check --deny-warn`/
+`moon test`（183/183，498.8 s）/`moon build` 全部 PASS；`verify_all.py` 13/13 PASS、
+1154.2 s**（acceptance 205/479 524.8 s；edgecases 304/628 6.1 s；realworld 62/84
+90.4 s；ogg_cli 46/5383、demux_mux 115/1456、WAV oracle 16/16、fuzz 6/6、roundtrip 14/14、
+Ogg oracle 自检 18/18；日志均为最终重跑产物；v0.10.1 一次 1029.6 s、此前高负载一次
+1792.4 s）。以下为修复项与对应验证位置：
 
 | 审查项 | 修复摘要 | 主要位置 / 测试 |
 |---|---|---|
@@ -244,6 +245,15 @@ cmd/main 5；2026-12-18 基线 143）；`verify_ogg_cli` 46 调用 / 5383 断言
 > `WangYF0829/moonmux@0.10.1 → moonbitlang/x@0.5.10`（不再有 `LL728/*`），
 > 且导入 `WangYF0829/moonmux/pipeline` 的 `moon check --deny-warn --target native`
 > 通过。发布包 dry-run 解压检查只加载缓存 `moonbitlang/x`。
+>
+> **v0.10.2 许可证合规修复（2026-12-21）**：报名初审指出 v0.10.1 发布包包含移植自
+> RustAudio/ogg 的 `ogg/` 源码，却排除了 `reference/ogg-src/LICENSE`，且源码头、
+> `NOTICE`、`THIRD_PARTY.md` 未保留完整 BSD-3-Clause 条件与免责声明。v0.10.2 修复：
+> 随包新增 `LICENSES/RustAudio-ogg-BSD-3-Clause.txt`（与上游 LICENSE 逐字节一致）
+> 与 `LICENSES/ruuda-hound-Apache-2.0.txt`；`NOTICE`、`THIRD_PARTY.md` 内联完整版权、
+> 再分发条件与免责声明；`ogg/*.mbt` 每个源文件头保留同一 BSD 许可块；`docs/PORTING.md`
+> 与 README 指向随包许可证路径；发布 dry-run 需确认 `LICENSES/`、`NOTICE`、
+> `THIRD_PARTY.md` 与带许可块的 `ogg/*.mbt` 全部在包内。
 
 > **本机 MSVC 环境说明（2026-12-19）**：直接调用 `moon test` 时，本机曾出现
 > `cl.exe error D8050`（`/Z7` 调试记录写入失败）与 `D8018`（链接器响应文件创建失败）；

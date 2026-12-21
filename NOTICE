@@ -1,33 +1,82 @@
 moonmux（重写版）
-版权所有 2026 moonmux 重写项目贡献者
+Copyright 2026 moonmux 重写项目贡献者
 
-本项目采用 Apache License, Version 2.0 许可（见 LICENSE）。
+本项目原始代码采用 Apache License, Version 2.0（见同目录 LICENSE）。
 
-本重写移植/改编了以下开源参考实现。其原始版权声明与许可证文本保存在
-`reference/`（不属于任何发布包）：
+本发布包包含从以下开源项目移植或改编的源码，以及内置的第三方组件。
+完整许可证文本随包提供在 LICENSES/ 目录下（不依赖未随包分发的 reference/ 目录）：
 
-  RustAudio/ogg  0.9.1   BSD-3-Clause    https://github.com/RustAudio/ogg
-      Copyright (c) 2016-2017 est31 and contributors
-      Copyright (c) 2002-2015 Xiph.org Foundation
-      作为 `ogg/` 包的参考（``reference/ogg-src/``）。
+  LICENSES/RustAudio-ogg-BSD-3-Clause.txt   RustAudio/ogg 0.9.1 的 BSD-3-Clause 全文
+  LICENSES/ruuda-hound-Apache-2.0.txt       ruuda/hound 3.5.1 的 Apache-2.0 全文
 
-  ruuda/hound    3.5.1   Apache-2.0       https://github.com/ruuda/hound
-      Copyright Ruud van Asseldonk
-      作为 `wav/` 包的参考（``reference/hound-src/``）。
+----------------------------------------------------------------------------
+RustAudio/ogg 0.9.1 — BSD-3-Clause
+https://github.com/RustAudio/ogg
+用于 `ogg/` 包（crc.mbt、page.mbt、reading.mbt、writing.mbt 等移植源码）。
+随包全文：LICENSES/RustAudio-ogg-BSD-3-Clause.txt
+本文件的版权声明、再分发条件和免责声明完整保留如下（与上游 LICENSE 一致）：
 
-CLI 与测试使用 `moonbitlang/x`（Apache-2.0）做文件 I/O。
+NOTE:
+The full list of contributors can be obtained by looking
+at the VCS log (originally, this crate was git versioned,
+there you can do "git shortlog -sn" for this task).
 
-音频解码（仅在 `pipeline/`）使用纯 MoonBit 生态解码器：
+License text
+------------
+Copyright (c) 2016-2017 est31 <MTest31@outlook.com> and contributors
+Copyright (c) 2002-2015 Xiph.org Foundation
 
-  LL728/moonopus    0.2.2   Apache-2.0（含 libopus notice）
-      以 vendored 副本放在 `vendor/moonopus/`，仅含一处 RFC 6716 code-3 位序补丁；
-      见 `vendor/moonopus/` 与 `vendor/README.md`。
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
 
-  LL728/moonvorbis  0.1.4   Apache-2.0
-      以 vendored 副本放在 `vendor/moonvorbis/`（含 BitReader 边界、截断
-      输入与 granule 校验补丁）；仅用于 Vorbis 解码。见 `vendor/README.md`。
+- Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
 
-容器包（`ogg/`、`codec/`、`wav/`、`mp4/`）没有任何第三方依赖。
-`ffmpeg`/`ffprobe` 仅作测试 oracle，不随项目分发。
+- Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
 
-详见 `THIRD_PARTY.md`、`vendor/README.md` 与 `docs/PORTING.md`。
+- Neither the name of the Xiph.org Foundation nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+----------------------------------------------------------------------------
+
+ruuda/hound 3.5.1 — Apache-2.0
+https://github.com/ruuda/hound
+Copyright Ruud van Asseldonk
+用于 `wav/` 包的参考；移植源码文件头保留原版权与 Apache-2.0 声明。
+随包全文：LICENSES/ruuda-hound-Apache-2.0.txt（与根 LICENSE 同为 Apache-2.0）。
+
+moonbitlang/x 0.5.10 — Apache-2.0
+用于 CLI 与测试的文件 I/O（moonbitlang/x/fs）与 SHA-256（moonbitlang/x/crypto）；
+它是 registry 依赖，其许可证随该依赖分发；本项目根 LICENSE 同为 Apache-2.0。
+
+LL728/moonopus 0.2.2 — Apache-2.0（含 libopus notice）
+以 vendored 副本放在 vendor/moonopus/（主模块子包），仅用于 `pipeline/` 的 Opus 解码。
+上游版权与许可证原样保留：vendor/moonopus/LICENSE、vendor/moonopus/LICENSE-LIBOPUS、
+vendor/moonopus/README.md；本地补丁清单见 vendor/README.md。
+
+LL728/moonvorbis 0.1.4 — Apache-2.0
+以 vendored 副本放在 vendor/moonvorbis/（主模块子包），仅用于 Vorbis 解码。
+上游版权与许可证原样保留：vendor/moonvorbis/LICENSE、vendor/moonvorbis/README.md；
+本地补丁清单见 vendor/README.md。
+
+容器包（`ogg/`、`codec/`、`wav/`、`mp4/`）除上述随项目源码移植的 RustAudio/ogg 与
+ruuda/hound 外，无其他第三方运行时依赖。`ffmpeg`/`ffprobe` 仅作测试 oracle，
+不随项目分发、不链接、也不是运行时依赖。
+
+详见同包 THIRD_PARTY.md（含 RustAudio/ogg 的完整许可条件与免责声明）、
+LICENSES/、vendor/README.md 与 docs/PORTING.md。

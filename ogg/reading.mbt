@@ -1,3 +1,47 @@
+// ---------------------------------------------------------------------------
+// RustAudio/ogg 0.9.1 — BSD-3-Clause notice（随包保留；完整文本亦见
+// LICENSES/RustAudio-ogg-BSD-3-Clause.txt 与 THIRD_PARTY.md）
+// This source file is distributed with moonmux's Ogg layer, which ports or
+// exercises RustAudio/ogg 0.9.1. The upstream copyright, conditions and
+// disclaimer are retained verbatim below:
+//
+// NOTE:
+// The full list of contributors can be obtained by looking
+// at the VCS log (originally, this crate was git versioned,
+// there you can do "git shortlog -sn" for this task).
+//
+// License text
+// ------------
+// Copyright (c) 2016-2017 est31 <MTest31@outlook.com> and contributors
+// Copyright (c) 2002-2015 Xiph.org Foundation
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions
+// are met:
+//
+// - Redistributions of source code must retain the above copyright
+// notice, this list of conditions and the following disclaimer.
+//
+// - Redistributions in binary form must reproduce the above copyright
+// notice, this list of conditions and the following disclaimer in the
+// documentation and/or other materials provided with the distribution.
+//
+// - Neither the name of the Xiph.org Foundation nor the names of its
+// contributors may be used to endorse or promote products derived from
+// this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+// ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+// A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION
+// OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+// ---------------------------------------------------------------------------
 // Ogg packet reading state machine.
 //
 // Ported from RustAudio/ogg 0.9.1 `src/reading.rs`:
@@ -6,7 +50,7 @@
 //     first/last-in-page/stream flags, continuation checks).
 // Copyright (c) 2016-2017 est31 <MTest31@outlook.com> and contributors.
 // Copyright (c) 2002-2015 Xiph.org Foundation.
-// See reference/ogg-src/LICENSE and THIRD_PARTY.md.
+// See LICENSES/RustAudio-ogg-BSD-3-Clause.txt and THIRD_PARTY.md.
 //
 // Deviations from the Rust reference:
 //   - Packets are read from an in-memory `Array[Page]` (no generic Read/Seek).

@@ -1,8 +1,60 @@
 Artifacts:
   WangYF0829/moonmux/cmd/main  native  <repo>\_build\native\debug\build\cmd\main\main.exe
 Invalid macro definition.
-fs_native.c
+io_unix.c
+Invalid macro definition.
+kqueue.c
+Invalid macro definition.
+epoll.c
+Invalid macro definition.
+openssl.c
+Invalid macro definition.
+c_buffer.c
+Invalid macro definition.
+runtime.c
+Invalid macro definition.
+utf.c
+Invalid macro definition.
+watch_inotify.c
+Invalid macro definition.
+dir.c
+Invalid macro definition.
+iocp.c
+Invalid macro definition.
+fd_util.c
+Invalid macro definition.
+io_windows.c
+Invalid macro definition.
+event_bus.c
+Invalid macro definition.
+process.c
 Invalid macro definition.
 file_native.c
+Invalid macro definition.
+env.c
+Invalid macro definition.
+watch_kqueue.c
+Invalid macro definition.
+fs_native.c
+Invalid macro definition.
+signal.c
+Invalid macro definition.
+schannel.c
+Invalid macro definition.
+fs.c
+Invalid macro definition.
+socket.c
+Invalid macro definition.
+stdio.c
+Invalid macro definition.
+sync_io.c
+Invalid macro definition.
+thread_pool.c
+Invalid macro definition.
+tty.c
+Invalid macro definition.
+backtrace.c
+Invalid macro definition.
+watch_windows.c
   正在创建库 <repo>\_build\native\debug\build\cmd\main\main.lib 和对象 <repo>\_build\native\debug\build\cmd\main\main.exp
-Finished. moon: ran 16 tasks, now up to date
+Finished. moon: ran 38 tasks, now up to date

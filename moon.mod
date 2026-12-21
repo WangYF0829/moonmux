@@ -1,6 +1,6 @@
 name = "WangYF0829/moonmux"
 
-version = "0.10.1"
+version = "0.10.2"
 
 readme = "README.md"
 
