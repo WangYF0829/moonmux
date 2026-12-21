@@ -264,6 +264,11 @@ cmd/main 5；2026-12-18 基线 143）；`verify_ogg_cli` 46 调用 / 5383 断言
 > （4282 B）、`THIRD_PARTY.md`（7215 B），且 `ogg/crc.mbt` 等 11 个 `ogg/*.mbt`
 > 均带完整 BSD 版权/条件/免责声明；导入 `pipeline` 的
 > `moon check --deny-warn --target native` 通过。发布包 `moon.mod` 版本为 `0.10.2`。
+>
+> **构建路径核对（2026-12-21）**：移除 `moon.work`（改子包布局）后，`moon build --target native
+> cmd/main` 的产物路径回到 `_build/native/debug/build/cmd/main/main.exe`（实测 `version` 报
+> `moonmux 0.10.2`）；旧 workspace 布局路径 `_build/native/debug/build/WangYF0829/moonmux/
+> cmd/main/main.exe` 下的旧 exe（报 `moonmux 0.10.0`）已删除，README/验证文档的路径说明已同步。
 
 > **本机 MSVC 环境说明（2026-12-19）**：直接调用 `moon test` 时，本机曾出现
 > `cl.exe error D8050`（`/Z7` 调试记录写入失败）与 `D8018`（链接器响应文件创建失败）；

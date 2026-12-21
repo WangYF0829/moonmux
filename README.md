@@ -267,14 +267,15 @@ $moon = '<workspace>\.mooninstall\extracted\bin\moon.exe'
 “本地工作区用 vendor、mooncakes 安装却回退到未打补丁 registry 版本”的问题（2026-12-19 修正）。
 构建产物路径为：
 
-`_build/native/debug/build/WangYF0829/moonmux/cmd/main/main.exe`
+`_build/native/debug/build/cmd/main/main.exe`
 
 > **旧构建产物陷阱（N8）**：2026-12-19 已清理 `_build/native/debug/build/` 下两份旧版
 > `main.exe`（曾位于 `build\cmd\main\main.exe`、`build\moonmux\moonmux\cmd\main\main.exe`，
-> `version` 报 `moonmux 0.1.0`）。如重新出现，**不要使用**；请始终使用
-> `moon build --deny-warn --target native cmd/main` 生成的
-> `_build/native/debug/build/WangYF0829/moonmux/cmd/main/main.exe`（`version` 报
-> `moonmux 0.10.2`）。
+> `version` 报 `moonmux 0.1.0`）。2026-12-21 移除 `moon.work`、改为子包布局后，构建输出路径
+> 回到 `_build/native/debug/build/cmd/main/main.exe`；旧 workspace 布局路径
+> `_build/native/debug/build/WangYF0829/moonmux/cmd/main/main.exe` 的旧版 exe 已删除，如重新
+> 出现**不要使用**。请始终使用 `moon build --deny-warn --target native cmd/main` 生成的
+> `_build/native/debug/build/cmd/main/main.exe`（`version` 报 `moonmux 0.10.2`）。
 
 依赖边界：`ogg/`、`codec/`、`wav/`、`mp4/` **零三方运行时依赖**；只有 `pipeline/` 导入
 解码器。`moonbitlang/x` 只用于文件 I/O 与摘要：`fs` 的生产用法**只在 `cmd/main`**（`cli/`
@@ -327,7 +328,7 @@ moonmux version | help [command]
 示例：
 
 ```powershell
-$exe = '_build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exe'
+$exe = '_build\native\debug\build\cmd\main\main.exe'
 & $exe info   testdata\media\opus_60ms_celt_mono.ogg
 #   duration: 0.060 s, pages: 3, packets: 4
 & $exe remux  testdata\media\opus_60ms_celt_mono.ogg out.m4a

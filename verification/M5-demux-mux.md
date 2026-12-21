@@ -139,7 +139,7 @@ $moon = '<workspace>\.mooninstall\extracted\bin\moon.exe'
 & 'D:\Miniconda\python.exe' tools\verify_demux_mux.py
 
 # 手工查看见证：
-$exe = '_build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exe'
+$exe = '_build\native\debug\build\cmd\main\main.exe'
 & $exe demux testdata\ogg\opus_sample.opus _build\scratch\demo_opus
 & $exe mux   _build\scratch\demo_opus _build\scratch\demo_opus.ogg
 & 'D:\Miniconda\python.exe' tools\oracle\ogg_oracle.py --check _build\scratch\demo_opus.ogg

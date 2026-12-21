@@ -288,7 +288,7 @@ $moon = '<workspace>\.mooninstall\extracted\bin\moon.exe'
 & $moon fmt --check
 & $moon test  --deny-warn --target native
 & $moon build --deny-warn --target native cmd/main
-$exe = '_build\native\debug\build\WangYF0829\moonmux\cmd\main\main.exe'
+$exe = '_build\native\debug\build\cmd\main\main.exe'
 & $exe info  testdata\media\opus_60ms_celt_mono.ogg
 & $exe remux testdata\media\opus_60ms_celt_mono.ogg _build\scratch\a60.m4a
 & $exe to-ogg _build\scratch\a60.m4a _build\scratch\a60_back.ogg

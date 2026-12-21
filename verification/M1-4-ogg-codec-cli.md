@@ -93,7 +93,7 @@ moon test  --deny-warn --target native   → Total tests: 120, passed: 120, fail
 
 ## 4. CLI 实际使用验证（真实命令输出节选）
 
-构建：`moon build --deny-warn --target native cmd/main` → `_build/native/debug/build/WangYF0829/moonmux/cmd/main/main.exe`。
+构建：`moon build --deny-warn --target native cmd/main` → `_build/native/debug/build/cmd/main/main.exe`。
 
 ```
 $ main.exe version
