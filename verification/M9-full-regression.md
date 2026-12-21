@@ -254,6 +254,16 @@ cmd/main 5；2026-12-18 基线 143）；`verify_ogg_cli` 46 调用 / 5383 断言
 > 再分发条件与免责声明；`ogg/*.mbt` 每个源文件头保留同一 BSD 许可块；`docs/PORTING.md`
 > 与 README 指向随包许可证路径；发布 dry-run 需确认 `LICENSES/`、`NOTICE`、
 > `THIRD_PARTY.md` 与带许可块的 `ogg/*.mbt` 全部在包内。
+>
+> **v0.10.2 发布验证（2026-12-21）**：`moon publish` 返回 `Server status: 200 OK`；
+> `moon view WangYF0829/moonmux` 显示 `Latest: 0.10.2`、`Published: 2026-12-21T12:32:30Z`。
+> 全新项目 `moon add WangYF0829/moonmux@0.10.2` 后 `moon tree` 只有
+> `WangYF0829/moonmux@0.10.2 → moonbitlang/x@0.5.10`；实际下载到消费项目
+> `.mooncakes/WangYF0829/moonmux/` 的包包含 `LICENSES/RustAudio-ogg-BSD-3-Clause.txt`
+> （1739 B）、`LICENSES/ruuda-hound-Apache-2.0.txt`（11358 B）、`LICENSE`、`NOTICE`
+> （4282 B）、`THIRD_PARTY.md`（7215 B），且 `ogg/crc.mbt` 等 11 个 `ogg/*.mbt`
+> 均带完整 BSD 版权/条件/免责声明；导入 `pipeline` 的
+> `moon check --deny-warn --target native` 通过。发布包 `moon.mod` 版本为 `0.10.2`。
 
 > **本机 MSVC 环境说明（2026-12-19）**：直接调用 `moon test` 时，本机曾出现
 > `cl.exe error D8050`（`/Z7` 调试记录写入失败）与 `D8018`（链接器响应文件创建失败）；
