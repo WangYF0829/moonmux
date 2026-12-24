@@ -42,7 +42,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "testdata" / "ogg" / "fixtures.json"
 ORACLE = ROOT / "tools" / "oracle" / "ogg_oracle.py"
-DEFAULT_EXE = ROOT / "_build" / "native" / "debug" / "build" / "WangYF0829" / "moonmux" / "cmd" / "main" / "main.exe"
+DEFAULT_EXE = ROOT / "_build" / "native" / "debug" / "build" / "cmd" / "main" / "main.exe"
 WORK = ROOT / "_build" / "scratch" / "dmx_roundtrip"
 
 # V9: exact executed command / assertion counts for this file.

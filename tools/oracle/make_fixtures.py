@@ -18,7 +18,9 @@ Outputs (all regenerated deterministically, no timestamps):
 Synthetic fixtures are built with the independent writer in ``ogg_oracle.py``
 (``encode_page`` / ``encode_packets_page`` / ``lace_packet``); their expected
 results are produced by the same module's independent parser.  The two real
-samples are copied byte-for-byte from ``moonmux_backup/testdata``.
+samples are read from the repository's tracked ``testdata/ogg`` files (originally
+copied byte-for-byte from the legacy backup, unchanged), so generation and
+``--check`` are self-contained without a sibling ``moonmux_backup`` checkout.
 """
 
 from __future__ import annotations
@@ -39,7 +41,6 @@ import ogg_oracle as ogg  # noqa: E402
 
 OUT = ROOT / "testdata" / "ogg"
 EXPECTED = OUT / "expected"
-BACKUP_TESTDATA = ROOT.parent / "moonmux_backup" / "testdata"
 EXTERNAL = OUT / "external_reconciliation.json"
 REAL_SAMPLES = ("opus_sample.opus", "vorbis_sample.ogg")
 GENERATED_ROOT_FILES = {"fixtures.json", "README.md", "external_reconciliation.json"}
@@ -422,7 +423,8 @@ def _fixture_specs() -> list[dict[str, Any]]:
         spec["data"] = entry["build"]()
         specs.append(spec)
     for name in REAL_SAMPLES:
-        src = BACKUP_TESTDATA / name
+        # Read from the in-repo tracked fixture copy, not an external backup dir.
+        src = OUT / name
         if not src.exists():
             raise SystemExit("missing real sample: %s" % src)
         data = src.read_bytes()

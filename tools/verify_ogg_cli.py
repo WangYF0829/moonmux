@@ -41,7 +41,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "testdata" / "ogg" / "fixtures.json"
 EXPECTED_DIR = ROOT / "testdata" / "ogg" / "expected"
-DEFAULT_EXE = ROOT / "_build" / "native" / "debug" / "build" / "WangYF0829" / "moonmux" / "cmd" / "main" / "main.exe"
+DEFAULT_EXE = ROOT / "_build" / "native" / "debug" / "build" / "cmd" / "main" / "main.exe"
 TMP_DIR = ROOT / "_build" / "tmp_verify_ogg_cli"
 # V9: exact executed command / assertion counts for this script. Update both
 # numbers if checks are added/removed; the script itself compares them and
